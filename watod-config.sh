@@ -141,6 +141,10 @@
 ## Older switch: "true" = REALSENSE_MODE=depth when REALSENSE_MODE is unset. DEFAULT = "false"
 # export REALSENSE_IMAGES="true"
 
+## Start the INA226 I2C 4S Jetson battery monitor (/hal/jetson_battery on /dev/i2c-7).
+## DEFAULT = "false"
+# export JETSON_BATTERY="true"
+
 ## Topic preset for `watod bag record` with no topics given (infrastructure_bringup/config/
 ## bag_presets/<name>.txt). DEFAULT = the platform: "car" or "sim" (on the car with REALSENSE_MODE
 ## data or vslam: "car_data" or "car_vslam"; car_data also in depth mode with REALSENSE_ALIGN=true). "" = no default.

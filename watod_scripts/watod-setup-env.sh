@@ -203,6 +203,8 @@ if [[ -z ${REALSENSE_MODE:-} ]]; then
 fi
 # Depth aligned to color: true, false or auto (on in data mode only; resolved in interfacing.launch.yaml)
 REALSENSE_ALIGN=${REALSENSE_ALIGN:-"auto"}
+# true to start the INA226 I2C 4S Jetson battery monitor (/hal/jetson_battery)
+JETSON_BATTERY=${JETSON_BATTERY:-"false"}
 # Topic preset for `watod bag record` with no topics (bag_presets/<name>.txt); "" = none.
 # Unset: the platform's preset; on the car car_data when aligned depth is on (data mode, or
 # depth mode with REALSENSE_ALIGN=true; same rule as interfacing.launch.yaml), car_vslam in vslam
@@ -376,6 +378,7 @@ append "REALSENSE" "$REALSENSE"
 append "REALSENSE_IMAGES" "$REALSENSE_IMAGES"
 append "REALSENSE_MODE" "$REALSENSE_MODE"
 append "REALSENSE_ALIGN" "$REALSENSE_ALIGN"
+append "JETSON_BATTERY" "$JETSON_BATTERY"
 append "IMU" "$IMU"
 append "LOCALIZATION" "$LOCALIZATION"
 append "PF_VIZ" "$PF_VIZ"
