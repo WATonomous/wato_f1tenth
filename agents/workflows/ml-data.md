@@ -5,8 +5,8 @@ with its own conda environment and rules; nothing in it builds or runs with the 
 
 Status (2026-11-21): the conda setup and the Data Standard library (`farm validate`) are on the
 farm's `conda-overhaul` branch; its `main` still has the old `watod`/Docker setup until that is
-merged (`git -C tools/wato_f1tenth_model_farm switch conda-overhaul`). The WATcloud job tool and
-the auto-labeller are planned, not built. If the farm's README disagrees, trust its code and flag
+merged (`git -C tools/wato_f1tenth_model_farm switch conda-overhaul`). The
+auto-labeller is on its `autolabel` branch (`farm autolabel`); the WATcloud job tool is planned. If the farm's README disagrees, trust its code and flag
 this file.
 
 ## Where things are
@@ -29,8 +29,8 @@ Other branches in that repo hold work in progress (for example `ROS-bag-extracti
   `./watod` only runs the car stack.
 - **Bags are read without ROS**, with the pure-Python `rosbags` library, so the farm needs no ROS
   install on a laptop or on WATcloud.
-- **GPU work runs on WATcloud as SLURM jobs**, following the farm's `AGENTS.md` (a job tool with
-  presets and an idle watchdog is planned there). Ask before submitting a GPU job; never run heavy
+- **GPU work runs on WATcloud as SLURM jobs**, following `watcloud.md` here and the farm's
+  `AGENTS.md` (a job tool with presets and an idle watchdog is planned there). Ask before submitting a GPU job; never run heavy
   work on the login nodes.
 - **Read the Data Standard before writing extraction, labeling, validation or training code.**
   Write data exactly in its formats. Changing the standard needs lead approval and a version bump.
