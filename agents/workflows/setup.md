@@ -37,15 +37,24 @@ python3 agents/scripts/access.py check     # github, watcloud, car (read-only, n
 - **SSH key:** the human runs `ssh-keygen -t ed25519`. WATcloud keys go in through the
   [profile editor](https://cloud.watonomous.ca/docs/utilities/profile-editor), GitHub keys in their
   account settings, the car's with `ssh-copy-id`.
-- **SSH host:** preview, show the person, then repeat with `--write` (it backs up the config and
+- **WATcloud:** use the official [`wato_asd_tooling`](https://github.com/WATonomous/wato_asd_tooling). Clone it
+  next to this repo if it isn't there, and ask which branch to use (its README describes `v2`). Read its
+  `setup.sh`, then run it with the person's answers. It tests the login, installs a helper in `~/.asd-dev` on
+  the cluster, and adds `asd-dev-login` and `asd-dev-session` to the SSH config (with a backup). By default it
+  forwards the SSH agent into sessions, where root on the node could use it; for agents, turn that off:
+
+  ```bash
+  ./setup.sh --user <cluster username> --key ~/.ssh/<key> --no-agent-forwarding
+  ```
+
+- **Other SSH hosts** (the car, or a plain `watcloud` alias): preview, show the person, then repeat with `--write` (it backs up the config and
   refuses to touch an existing host). Connections are shared for 10 minutes, so agent commands are fast.
 
   ```bash
-  python3 agents/scripts/access.py add-host watcloud --user <cluster username> --key ~/.ssh/<key>
   python3 agents/scripts/access.py add-host micro-orin --user <car user> --key ~/.ssh/<key>
   ```
 
-- **First connection:** the human runs `ssh watcloud` once and compares the fingerprint with
+- **First connection:** the human runs `ssh <alias>` once and compares the fingerprint with
   <https://cloud.watonomous.ca/machines>. Never turn host key checking off. A key with a passphrase
   must be in `ssh-agent`, because agents connect with `BatchMode`.
 - **No WATcloud account:** the [onboarding form](https://cloud.watonomous.ca/docs/compute-cluster/getting-access),
@@ -62,7 +71,8 @@ Run the check again, and say plainly what still fails.
 # This machine (local, never committed)
 Set up: <date>. Machine: <os, GPU>.
 GitHub: <push | read only | none>
-WATcloud: <ok | no account | skipped>, alias `watcloud`, account <slurm account>
+WATcloud: <ok | no account | skipped>, alias <asd-dev-login | watcloud>, account <slurm account>
+  ASD tooling: <path of the clone, branch>
   Active until <date>; home quota <size>, expires <date>
 Car: <alias and checkout | none>
 Agents may: <what they agreed to>. Ask before: <the rest>

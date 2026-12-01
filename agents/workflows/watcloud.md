@@ -17,10 +17,35 @@ Lines marked *(checked)* were run on 2026-12-01. The rest comes from the docs an
 5. **`/mnt/wato-drive*` is shared.** Never touch another person's folder. Ask before creating ours.
 6. No passwords, tokens or webhook URLs in scripts, logs or this repo.
 
+## Use the ASD tooling first
+
+[`wato_asd_tooling`](https://github.com/WATonomous/wato_asd_tooling) is WATonomous' official tool; use it
+instead of writing your own session scripts. A session is a SLURM job you can `ssh` into, with Docker.
+Read its README. Its setup is in `setup.md`; the machine's `agents/local.md` says where the clone is.
+
+```bash
+./asd-dev status                                    # (checked) no session is started by looking
+./asd-dev start --name <what> --no-code --time 1:00:00 --cpus-per-task 4 --mem 8G \
+  --gres tmpdisk:20480 --docker-state no            # ask first: this submits a job
+./asd-dev ssh --name <what> '<command>'
+./asd-dev stop --name <what>                        # always, as soon as the work is done
+```
+
+For agents:
+
+- **Always pass `--time`.** The default is 6 hours with 4 CPUs and 16 GB, held until `stop` or the limit,
+  idle or not. It has no idle watchdog. Report the session as stopped only after `status` is empty.
+- Use your own `--name`, so you never stop or reuse the human's default session, and never `stop --all`.
+- `--no-code` (don't open VS Code); `--docker-state no` unless images should be saved to the shared drive.
+- No GPU by default: add `shard:<MiB>` to `--gres`.
+- Don't change the human's `config` defaults.
+- Sessions are for setting up, debugging and short runs. **Unattended labelling or training is a batch
+  job (section 4)**, which ends by itself.
+
 ## 1. Connect *(checked)*
 
-Needs the Waterloo network or VPN, and an SSH alias `watcloud` for `wato-login1.ext.watonomous.ca`
-(no alias yet: `setup.md`).
+Needs the Waterloo network or VPN, and an SSH alias for `wato-login1.ext.watonomous.ca`: `asd-dev-login`
+from the ASD tooling, or your own `watcloud` (used below). Neither yet: `setup.md`.
 
 ```bash
 ssh -o BatchMode=yes -o ConnectTimeout=10 watcloud true && echo OK

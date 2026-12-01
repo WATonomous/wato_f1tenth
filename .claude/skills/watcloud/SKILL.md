@@ -12,7 +12,8 @@ This skill wraps the shared, tool-agnostic workflow. It adds no rules of its own
    official docs it links before acting.
 3. Check access with `ssh -o BatchMode=yes -o ConnectTimeout=10 watcloud true`. If it fails, ask the
    human about the VPN or their key.
-4. Read-only commands are fine. Ask before submitting a job, creating folders on the shared drives,
+4. Use the official `wato_asd_tooling` (`./asd-dev`) for sessions; don't reinvent it. Stop what you start.
+5. Read-only commands are fine. Ask before submitting a job, creating folders on the shared drives,
    or installing anything.
-5. For the farm's own jobs, also follow `tools/wato_f1tenth_model_farm/AGENTS.md`.
-6. When something new is proven to work, mark it *(checked)* in the workflow file; fix what was wrong.
+6. For the farm's own jobs, also follow `tools/wato_f1tenth_model_farm/AGENTS.md`.
+7. When something new is proven to work, mark it *(checked)* in the workflow file; fix what was wrong.

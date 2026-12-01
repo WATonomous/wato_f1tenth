@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import time
+from fnmatch import fnmatch
 from pathlib import Path
 
 HOSTS = {"watcloud": "wato-login1.ext.watonomous.ca", "micro-orin": "micro-orin"}
@@ -40,7 +41,7 @@ def ssh_dir() -> Path:
 def has_alias(alias: str, config: Path) -> bool:
     if not config.exists():
         return False
-    return any(re.match(r"\s*Host\s", line, re.I) and alias in line.split()[1:]
+    return any(re.match(r"\s*Host\s", line, re.I) and any(fnmatch(alias, p) for p in line.split()[1:] if p != "*")
                for line in config.read_text().splitlines())
 
 
@@ -113,7 +114,9 @@ def check_host(label: str, alias: str, command: str) -> list[tuple[str, str, str
 
 
 def check_watcloud() -> list[tuple[str, str, str]]:
-    return check_host("watcloud", "watcloud",
+    # The official ASD tooling's login host, unless the person has their own alias.
+    own = has_alias("watcloud", ssh_dir() / "config")
+    return check_host("watcloud", "watcloud" if own else "asd-dev-login",
                       """bash -lc 'echo "slurm account: $(sacctmgr -n -P show user $USER format=defaultaccount)"'""")
 
 
