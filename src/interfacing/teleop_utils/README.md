@@ -129,6 +129,9 @@ In sim, `f` works (`config/sim/keyboard_teleop.yaml`).
   car's SSH server hasn't noticed, releases everything: X and R1 off, so the car stops and the dead
   man drops, and they stay off when the link returns. The status line shows `LINK LOST`. The reader
   refuses to start in a terminal that doesn't answer.
+- **Don't run it inside tmux, screen or mosh on the car.** They answer the status query themselves,
+  on the car, and keep the session alive when SSH drops, so neither the link check nor the SSH
+  server keepalive would trigger. (tmux or screen on the laptop, around plain ssh, is fine.)
 - `./watod teleop` runs one reader at a time (an `flock` inside the container), and stops the reader
   when its terminal or SSH session ends. On the car, also set the SSH server keepalive
   (`agents/workflows/remote-car.md`), so a dead SSH session is closed within a few seconds.

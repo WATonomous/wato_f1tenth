@@ -101,6 +101,9 @@ sudo sshd -t && sudo systemctl reload ssh      # check: sudo sshd -T | grep -i c
 That closes an SSH session after about 3 s without an answer from the laptop, for every user, so a
 very lossy Wi-Fi link can drop sessions; raise `ClientAliveCountMax` if that happens.
 
+**Don't run `./watod teleop` inside tmux, screen or mosh on the car:** they answer the link check's
+query on the car and outlive a dropped SSH session, so neither layer would stop the car.
+
 ## Known car quirks
 
 - DDS on the car runs over loopback only (`docker/config/cyclonedds_car.xml`, set by the car
