@@ -24,7 +24,8 @@ instead of writing your own session scripts. A session is a SLURM job you can `s
 Read its README. Its setup is in `setup.md`; the machine's `agents/local.md` says where the clone is.
 
 ```bash
-./asd-dev status                                    # (checked) no session is started by looking
+# all (checked)
+./asd-dev status                                    # no session is started by looking
 ./asd-dev start --name <what> --no-code --time 1:00:00 --cpus-per-task 4 --mem 8G \
   --gres tmpdisk:20480 --docker-state no            # ask first: this submits a job
 ./asd-dev ssh --name <what> '<command>'
@@ -99,7 +100,8 @@ ssh watcloud 'bash -lc "srun --immediate=60 --job-name=f1t-check --cpus-per-task
   --gres=shard:rtx_4090:1024 --time=00:02:00 nvidia-smi"'
 ```
 
-Real work is a batch job, so a dropped VPN doesn't kill it. `logs/` must exist before submitting:
+Real work is a batch job *(checked)*, so a dropped VPN doesn't kill it. `logs/` must exist before
+submitting. Long commands in a session: start them with `setsid nohup`, a log in home and an exit marker.
 
 ```bash
 #!/bin/bash
@@ -135,8 +137,12 @@ should be private. Compute nodes are Ubuntu 22.04 with internet access *(checked
 (`slurm-start-dockerd.sh` first) and Podman. No conda or CUDA: use Miniconda, and PyTorch wheels bring
 their own CUDA, which must work with the node's driver (section 2).
 
-Not set up yet: our folder on `/mnt/wato-drive2`, the `model_farm` env, and the farm's job tool.
-Ask before starting any of them.
+The `model_farm` env *(checked)*: Miniconda (conda-forge only) and the farm in home, built by its
+`setup_env.sh` in a CPU session, about 7 GB; put `PIP_CACHE_DIR` and `CONDA_PKGS_DIRS` in `/tmp`. Don't run
+the farm's tests under `umask 077` (one expects normal file modes). PyTorch 2.15 (CUDA 13.2) works on the
+580.178.04 driver. Weights: `/mnt/wato-drive2/<user>/weights` (`chmod 700`), copied with a throttled
+`rsync --partial --bwlimit=20m`; a job reads them at about 260 MB/s. Since slices aren't enforced, a job
+should cap itself: `torch.cuda.set_per_process_memory_fraction(...)`. The farm's job tool isn't built yet.
 
 ## Help
 
