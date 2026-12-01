@@ -14,9 +14,9 @@
 # limitations under the License.
 
 # Clone or update the tool repos in tools/ (git-ignored here, not submodules), so each one follows
-# its default branch instead of a pinned commit.
+# a branch (its default one, unless REPOS names another) instead of a pinned commit.
 #
-#   watod tools          clone the missing ones, pull the rest to the latest default branch
+#   watod tools          clone the missing ones, pull the rest to the latest of their branch
 #   watod tools status   branch, commit and how far behind each one is
 #
 # A repo that is on another branch or has uncommitted changes is fetched but never pulled, so
@@ -27,10 +27,12 @@ set -uo pipefail
 MONO_DIR="$(cd -- "$(dirname -- "$(realpath "$0")")/.." && pwd)"
 TOOLS_DIR="$MONO_DIR/tools"
 
-# name  url (HTTPS, so cloning needs no SSH key; the repos are public)
+# name  url (HTTPS, so cloning needs no SSH key)  [branch to follow, if not the default]
 REPOS=(
   "wato_f1tenth_raceline_generator https://github.com/WATonomous/wato_f1tenth_raceline_generator.git"
   "wato_f1tenth_model_farm https://github.com/WATonomous/wato_f1tenth_model_farm.git"
+  # asd-dev is only on v2 until that is merged into main; then drop the branch here
+  "wato_asd_tooling https://github.com/WATonomous/wato_asd_tooling.git v2"
 )
 
 # Repos renamed on GitHub (old folder -> new folder): a clone under the old name is pointed at
@@ -62,17 +64,17 @@ default_branch() {
 }
 
 sync_repo() {
-  local name=$1 url=$2 dir="$TOOLS_DIR/$1"
+  local name=$1 url=$2 follow=${3:-} dir="$TOOLS_DIR/$1"
   if [[ ! -d "$dir/.git" ]]; then
     echo "== $name: cloning"
-    git clone --quiet "$url" "$dir" || { echo "   clone failed"; return 1; }
+    git clone --quiet ${follow:+--branch "$follow"} "$url" "$dir" || { echo "   clone failed"; return 1; }
     echo "   $(git -C "$dir" branch --show-current) at $(git -C "$dir" log --oneline -1)"
     return 0
   fi
   echo "== $name"
   git -C "$dir" fetch --quiet origin || { echo "   fetch failed"; return 1; }
   local branch current
-  branch=$(default_branch "$dir")
+  branch=${follow:-$(default_branch "$dir")}
   current=$(git -C "$dir" branch --show-current)
   if [[ "$current" != "$branch" ]]; then
     echo "   on '$current', not '$branch': fetched only (switch with: git -C tools/$name switch $branch)"
@@ -86,13 +88,13 @@ sync_repo() {
 }
 
 status_repo() {
-  local name=$1 dir="$TOOLS_DIR/$1"
+  local name=$1 follow=${2:-} dir="$TOOLS_DIR/$1"
   if [[ ! -d "$dir/.git" ]]; then
     echo "== $name: not cloned (run: watod tools)"
     return
   fi
   local branch behind
-  branch=$(default_branch "$dir")
+  branch=${follow:-$(default_branch "$dir")}
   behind=$(git -C "$dir" rev-list --count "HEAD..origin/$branch" 2>/dev/null || echo "?")
   echo "== $name: on $(git -C "$dir" branch --show-current) at $(git -C "$dir" log --oneline -1)"
   echo "   $behind commit(s) behind origin/$branch (as of the last fetch)"
@@ -104,16 +106,16 @@ case "${1:-sync}" in
     rename_hints || exit 1
     rc=0
     for entry in "${REPOS[@]}"; do
-      read -r name url <<< "$entry"
-      sync_repo "$name" "$url" || rc=1
+      read -r name url branch <<< "$entry"
+      sync_repo "$name" "$url" "$branch" || rc=1
     done
     exit $rc
     ;;
   status)
     rename_hints
     for entry in "${REPOS[@]}"; do
-      read -r name _ <<< "$entry"
-      status_repo "$name"
+      read -r name _ branch <<< "$entry"
+      status_repo "$name" "$branch"
     done
     ;;
   *)

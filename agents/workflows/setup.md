@@ -37,14 +37,15 @@ python3 agents/scripts/access.py check     # github, watcloud, car (read-only, n
 - **SSH key:** the human runs `ssh-keygen -t ed25519`. WATcloud keys go in through the
   [profile editor](https://cloud.watonomous.ca/docs/utilities/profile-editor), GitHub keys in their
   account settings, the car's with `ssh-copy-id`.
-- **WATcloud:** use the official [`wato_asd_tooling`](https://github.com/WATonomous/wato_asd_tooling). Clone it
-  next to this repo if it isn't there, and ask which branch to use (its README describes `v2`). Read its
-  `setup.sh`, then run it with the person's answers. It tests the login, installs a helper in `~/.asd-dev` on
+- **WATcloud:** use the official [`wato_asd_tooling`](https://github.com/WATonomous/wato_asd_tooling). `./watod tools`
+  clones it into `tools/` on branch `v2` (its `main` has only the older scripts). Skip setup if `ssh -G asd-dev-login`
+  shows a `wato-login` hostname: any clone then works. Otherwise read its `setup.sh` and run it there with the
+  person's answers. It tests the login, installs a helper in `~/.asd-dev` on
   the cluster, and adds `asd-dev-login` and `asd-dev-session` to the SSH config (with a backup). By default it
   forwards the SSH agent into sessions, where root on the node could use it; for agents, turn that off:
 
   ```bash
-  ./setup.sh --user <cluster username> --key ~/.ssh/<key> --no-agent-forwarding
+  cd tools/wato_asd_tooling && ./setup.sh --user <cluster username> --key ~/.ssh/<key> --no-agent-forwarding
   ```
 
 - **Other SSH hosts** (the car, or a plain `watcloud` alias): preview, show the person, then repeat with `--write` (it backs up the config and
@@ -72,7 +73,7 @@ Run the check again, and say plainly what still fails.
 Set up: <date>. Machine: <os, GPU>.
 GitHub: <push | read only | none>
 WATcloud: <ok | no account | skipped>, alias <asd-dev-login | watcloud>, account <slurm account>
-  ASD tooling: <path of the clone, branch>
+  ASD tooling: <set up, with or without agent forwarding; path only if not tools/wato_asd_tooling>
   Active until <date>; home quota <size>, expires <date>
 Car: <alias and checkout | none>
 Agents may: <what they agreed to>. Ask before: <the rest>

@@ -10,9 +10,9 @@ This skill wraps the shared, tool-agnostic workflow. It adds no rules of its own
 1. Read `AGENTS.md` (hard rules) if it is not already in context.
 2. Read `agents/workflows/watcloud.md` and follow it. For anything it doesn't cover, read the
    official docs it links before acting.
-3. Check access with `ssh -o BatchMode=yes -o ConnectTimeout=10 watcloud true`. If it fails, ask the
-   human about the VPN or their key.
-4. Use the official `wato_asd_tooling` (`./asd-dev`) for sessions; don't reinvent it. Stop what you start.
+3. Check access with `python3 agents/scripts/access.py check watcloud` (it finds either SSH alias). If it
+   fails, ask the human about the VPN or their key.
+4. Use the official `./asd-dev` in `tools/wato_asd_tooling` (`./watod tools`) for sessions; don't reinvent it. Stop what you start.
 5. Read-only commands are fine. Ask before submitting a job, creating folders on the shared drives,
    or installing anything.
 6. For the farm's own jobs, also follow `tools/wato_f1tenth_model_farm/AGENTS.md`.

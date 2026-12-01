@@ -19,12 +19,19 @@ Lines marked *(checked)* were run on 2026-12-01. The rest comes from the docs an
 
 ## Use the ASD tooling first
 
-[`wato_asd_tooling`](https://github.com/WATonomous/wato_asd_tooling) is WATonomous' official tool; use it
-instead of writing your own session scripts. A session is a SLURM job you can `ssh` into, with Docker.
-Read its README. Its setup is in `setup.md`; the machine's `agents/local.md` says where the clone is.
+| Work | Tool |
+| --- | --- |
+| Setting up, debugging, short runs, Docker | a session: `./asd-dev` |
+| Unattended labelling | `farm job label <session>` in the model farm: a batch job with its slice, limits and watchdog set. Shows the job; `--submit` sends it (ask first) |
+| Other unattended work (training) | your own batch job (section 4) |
+
+`asd-dev` is WATonomous' official tool; don't write your own session scripts. A session is a SLURM job you can
+`ssh` into, with Docker; it can't take a command to run and end with. It is in `tools/wato_asd_tooling`
+(`./watod tools`; read its README), set up once per machine (`setup.md`). When it updates, the human re-runs its
+`setup.sh`, which updates the helper on the cluster.
 
 ```bash
-# all (checked)
+# all (checked); in tools/wato_asd_tooling
 ./asd-dev status                                    # no session is started by looking
 ./asd-dev start --name <what> --no-code --time 1:00:00 --cpus-per-task 4 --mem 8G \
   --gres tmpdisk:20480 --docker-state no            # ask first: this submits a job
@@ -37,11 +44,11 @@ For agents:
 - **Always pass `--time`.** The default is 6 hours with 4 CPUs and 16 GB, held until `stop` or the limit,
   idle or not. It has no idle watchdog. Report the session as stopped only after `status` is empty.
 - Use your own `--name`, so you never stop or reuse the human's default session, and never `stop --all`.
+  A new name adds a host to the person's `~/.ssh/config` (backed up): say so when you ask, and reuse names.
 - `--no-code` (don't open VS Code); `--docker-state no` unless images should be saved to the shared drive.
 - No GPU by default: add `shard:<MiB>` to `--gres`.
 - Don't change the human's `config` defaults.
-- Sessions are for setting up, debugging and short runs. **Unattended labelling or training is a batch
-  job (section 4)**, which ends by itself.
+- `farm job` sees only its own jobs and `asd-dev` only its own: check `squeue --me` before starting either.
 
 ## 1. Connect *(checked)*
 
@@ -143,8 +150,6 @@ the farm's tests under `umask 077` (one expects normal file modes). PyTorch 2.15
 580.178.04 driver. Weights: `/mnt/wato-drive2/<user>/weights` (`chmod 700`), copied with a throttled
 `rsync --partial --bwlimit=20m`; a job reads them at about 260 MB/s. Since slices aren't enforced, a job
 should cap itself: `torch.cuda.set_per_process_memory_fraction(...)`.
-Labelling runs go through the farm's job tool, `farm job label <session>` (shows the job; `--submit` sends
-it, after the human agrees), which sets the slice, limits and watchdog.
 
 ## Help
 
