@@ -45,8 +45,10 @@ ackermann_to_vesc_node:
     wheelbase: 0.3302          # m (matches vesc_to_odom_node)
     high_steer_angle: 0.25     # rad (~14 deg) threshold for low-speed high-steer launch cap
     high_steer_launch_accel: 1.5  # m/s^2 accel cap below launch_blend_speed when steered sharply
-    stall_cmd_min_speed: 0.3   # m/s minimum target speed to count as a launch stall
-    stall_measured_max_speed: 0.05  # m/s wheel speed below which the motor is considered stalled
+    stall_cmd_min_speed: 0.20  # m/s minimum target speed to count as a launch stall
+    # VESC sensorless open-loop startup reports synthetic ERPM up to ~0.23 m/s every ~0.35 s while
+    # locked; 0.25 m/s clears that sawtooth while real launches pass 0.25 m/s within 0.3-0.4 s.
+    stall_measured_max_speed: 0.25  # m/s wheel speed below which the motor is considered stalled
     stall_min_motor_current: 20.0   # A motor current confirming the VESC is actively pushing
     stall_detect_time: 0.5     # s continuous stall before commanding 0 ERPM reset
     stall_reset_duration: 0.15 # s 0-ERPM hold to clear VESC m_speed_i_term
