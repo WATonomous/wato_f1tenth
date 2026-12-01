@@ -124,7 +124,7 @@ launch:
             pkg: vesc_driver
             exec: vesc_driver_node
             name: vesc_driver_node
-            respawn: true
+            respawn: "true"
             respawn_delay: 2.0
             param:
               - from: "$(var config_dir)/vesc.yaml"
