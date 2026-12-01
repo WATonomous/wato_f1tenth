@@ -142,7 +142,9 @@ The `model_farm` env *(checked)*: Miniconda (conda-forge only) and the farm in h
 the farm's tests under `umask 077` (one expects normal file modes). PyTorch 2.15 (CUDA 13.2) works on the
 580.178.04 driver. Weights: `/mnt/wato-drive2/<user>/weights` (`chmod 700`), copied with a throttled
 `rsync --partial --bwlimit=20m`; a job reads them at about 260 MB/s. Since slices aren't enforced, a job
-should cap itself: `torch.cuda.set_per_process_memory_fraction(...)`. The farm's job tool isn't built yet.
+should cap itself: `torch.cuda.set_per_process_memory_fraction(...)`.
+Labelling runs go through the farm's job tool, `farm job label <session>` (shows the job; `--submit` sends
+it, after the human agrees), which sets the slice, limits and watchdog.
 
 ## Help
 

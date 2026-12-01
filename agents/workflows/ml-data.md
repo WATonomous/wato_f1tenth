@@ -6,7 +6,8 @@ with its own conda environment and rules; nothing in it builds or runs with the 
 Status (2026-11-21): the conda setup and the Data Standard library (`farm validate`) are on the
 farm's `conda-overhaul` branch; its `main` still has the old `watod`/Docker setup until that is
 merged (`git -C tools/wato_f1tenth_model_farm switch conda-overhaul`). The
-auto-labeller is on its `autolabel` branch (`farm autolabel`); the WATcloud job tool is planned. If the farm's README disagrees, trust its code and flag
+auto-labeller is on its `autolabel` branch (`farm autolabel`); the WATcloud job tool (`farm job`) is on
+`watcloud-jobs`. If the farm's README disagrees, trust its code and flag
 this file.
 
 ## Where things are
