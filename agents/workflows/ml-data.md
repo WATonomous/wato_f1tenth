@@ -3,11 +3,9 @@
 How to work on perception data and models with the model farm in `tools/`. It is a separate repo
 with its own conda environment and rules; nothing in it builds or runs with the stack.
 
-Status (2026-11-21): the conda setup and the Data Standard library (`farm validate`) are on the
-farm's `conda-overhaul` branch; its `main` still has the old `watod`/Docker setup until that is
-merged (`git -C tools/wato_f1tenth_model_farm switch conda-overhaul`). The
-auto-labeller is on its `autolabel` branch (`farm autolabel`); the WATcloud job tool (`farm job`) is on
-`watcloud-jobs`. If the farm's README disagrees, trust its code and flag
+Status (2026-12-01): everything new (conda setup, Data Standard library, auto-labeller, SigLIP2 check,
+CVAT round trip, `farm job`) is on the farm's `watcloud-jobs` branch; its `main` still has the old
+`watod`/Docker setup until that is merged (`git -C tools/wato_f1tenth_model_farm switch watcloud-jobs`). If the farm's README disagrees, trust its code and flag
 this file.
 
 ## Where things are

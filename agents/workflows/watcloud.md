@@ -22,7 +22,7 @@ Lines marked *(checked)* were run on 2026-12-01. The rest comes from the docs an
 | Work | Tool |
 | --- | --- |
 | Setting up, debugging, short runs, Docker | a session: `./asd-dev` |
-| Unattended labelling | `farm job label <session>` in the model farm: a batch job with its slice, limits and watchdog set. Shows the job; `--submit` sends it (ask first) |
+| Unattended labelling | `farm job label <session>` in the model farm: SAM3 then the SigLIP2 check, as a batch job with its slice, limits and watchdog set. Shows the job; `--submit` sends it (ask first) |
 | Other unattended work (training) | your own batch job (section 4) |
 
 `asd-dev` is WATonomous' official tool; don't write your own session scripts. A session is a SLURM job you can
