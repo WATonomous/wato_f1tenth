@@ -61,8 +61,8 @@ In `action_bringup/config/{car,sim}/stanley_controller.yaml`:
 | `speed_limit_active` | true | true | apply `speed_limit` |
 | `speed_limit` | 10.0 | 5.0 | m/s |
 | `speed_lookahead_s` | 0.4 | 0.0 | s of driving to look ahead for the speed (0 = closest waypoint) |
-| `k_h` | 0.95 | 0.75 | heading gain |
-| `k_e` | 0.7 | 0.2 | cross-track gain |
+| `k_h` | 1.05 | 0.75 | heading gain |
+| `k_e` | 1.0 | 0.2 | cross-track gain |
 | `k_soft` | 0.5 | 0.5 | low-speed softener, m/s |
 | `max_steering_angle` | 0.52 | 0.52 | rad |
 | `wheelbase` | 0.324 | 0.324 | m |
@@ -146,6 +146,7 @@ colcon build --packages-up-to stanley_controller wato_test && colcon test --pack
 | 50 | 0.95 | 0.85 | 10.0 | 0.4 |
 | 50 | 0.95 | 0.7 | 5.0 | 0.4 |
 | 50 | 0.95 | 0.7 | 10.0 | 0.4 |
+| 50 | 1.05 | 1.0 | 10.0 | 0.4 |
 
 At 9 m/s the car brakes hard into the e7 bottom-hallway corner, the nose dives, the lidar reads the
 floor 3-4 m ahead and the particle filter falls 1.7-2.9 m behind, so Stanley turns in late and hits

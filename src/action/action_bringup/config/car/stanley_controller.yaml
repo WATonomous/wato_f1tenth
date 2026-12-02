@@ -31,10 +31,12 @@
     # ---- Stanley gains (the main tuning knobs) ----
     # k_h : heading gain - how hard it corrects pointing the wrong way.
     #        understeers / turns too late -> raise.   whips wheel too hard -> lower.
-    k_h: 0.95
+    # k_h: 0.95   # until 2026-12-01
+    k_h: 1.05     # 2026-12-01: turn in sooner. Passes heading jumps straight to the steering: first one to undo
     # k_e : cross-track gain - how hard it pulls back onto the line.
     #        drifts off and stays off -> raise.   weaves on straights -> lower.
-    k_e: 0.7
+    # k_e: 0.7    # until 2026-12-01: held the R 1.27 m corner 0.46 m outside the line (bags 20261130_210652, 20261201_191028)
+    k_e: 1.0      # 2026-12-01: the same steering from about 0.32 m of offset; straights had no weave at 0.7
     # k_soft : low-speed softener in the CTE term.
     #        twitchy at crawl / just after arming -> raise (->1.0).
     #        leave at 0.5 unless you see that specific symptom.

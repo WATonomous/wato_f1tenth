@@ -59,7 +59,11 @@ particle_filter:
     # braking_gate_min_speed: 1.0   # until 2026-11-21: gentle braking into the last corner (5.8 -> 2.1 m/s at
     #   ~1.5-2 m/s^2, hovering at the threshold) kept the gate on for 2.1 s and froze a pose that was already
     #   off; it never recovered in the corner (Stanley run, bag 20261113_215802)
-    braking_gate_min_speed: 4.0     # m/s: below this the nose barely dips, so the scan stays in use
+    # braking_gate_min_speed: 4.0   # until 2026-12-01: braking into the last corner starts at 5.6-5.8 m/s, so the
+    #   gate still held the scan off for 1.06 s through turn-in. When the scan came back the pose moved 0.98 m along
+    #   the track and 12 deg, and the car ran 1.4-1.6 m wide into the wall (bag 20261201_191028; 0.53 m and 9.4 deg
+    #   at the same corner on the clean lap of 20261130_210652)
+    braking_gate_min_speed: 6.0     # m/s: below this the scan stays in use. Still covers braking from 6.8 m/s and up
     braking_gate_hold_s: 0.3        # s after braking eases
     # braking_gate_max_s: 3.0
     braking_gate_max_s: 2.5         # s per braking event: a full stop from 9.3 m/s took 2.3 s at 4.0 m/s^2
