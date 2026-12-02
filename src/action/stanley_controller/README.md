@@ -159,11 +159,18 @@ last resort: `max_decel` 2.5 in `vesc.yaml` with `TRACK=e7_fifth_v3-fixed`.
 Values to go back to. Restore a file with `git checkout <commit> -- <file>`; `TRACK` is set in the car's
 `watod-config.local.sh`.
 
-| | mu 0.475 reference | mu 0.50 (testing) |
+| | mu 0.475 reference | mu 0.50 reference |
 | --- | --- | --- |
 | `TRACK` | `e7_fifth_v3-mu0475` | `e7_fifth_v3-mu050` |
 | Stanley `k_h` / `k_e` / `speed_limit` / `speed_lookahead_s` | 1.05 / 1.0 / 10.0 / 0.4 | same |
 | `braking_gate_min_speed` (`localize.yaml`) | 6.0 | same |
-| `grip_accel_limit` / `min_corner_accel` / `max_accel` / `max_decel` (`vesc.yaml`) | 4.5 / 0.5 / 3.3 / 4.0 | 5.0 / 0.5 / 3.3 / 4.0 |
-| Commit | `7ebcff4` | the commit after it |
-| Result | clean lap 24.10 s, peak 9.79 m/s, CTE p95 0.34 m (bag 20261201_194712) | with 4.5: clean lap 24.26 s, peak 8.85 m/s, CTE p95 0.51 m (bag 20261201_195103); 5.0 not driven yet |
+| `grip_accel_limit` / `min_corner_accel` / `max_accel` / `max_decel` (`vesc.yaml`) | 4.5 / 0.5 / 3.3 / 4.0 | same |
+| Commit | `7ebcff4` | `7ebcff4` |
+| Result | clean lap 24.10 s, peak 9.79 m/s, CTE p95 0.34 m (bag 20261201_194712) | clean lap 24.26 s, peak 8.85 m/s, CTE p95 0.51 m (bag 20261201_195103) |
+
+Tried on mu 0.50 and undone: `grip_accel_limit` 5.0 (2026-12-01, bag 20261201_195817). One run, 0.84 m wide at the
+last corner and a brush with the wall, with a bag lying on the track there, so it says little about 5.0.
+
+Open problem on all three laps above: braking into the last corner (5.8 -> 3 m/s, scan in use since the gate starts
+at 6 m/s) the localization heading swings 9-15 deg against the gyro at s 100-103 m, Stanley steers after it, then
+needs 20-30 deg the other way.
