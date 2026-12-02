@@ -48,7 +48,10 @@ ackermann_to_vesc_node:
     launch_accel: 2.0          # m/s^2 gentle launch cap from 0 m/s
     launch_blend_speed: 1.5    # m/s speed where accel finishes blending up to max_accel
     max_speed_lead: 0.5        # m/s max lead ahead of measured wheel speed while accelerating
-    grip_accel_limit: 4.5      # m/s^2 combined friction-circle budget (a_x^2 + a_y^2 <= grip^2)
+    # grip_accel_limit: 4.5    # until 2026-12-01, and the mu 0.475 reference value: below the mu 0.50 raceline's
+    #   4.9 m/s^2 of cornering, so corner exits were held back more (effective accel median 2.07 vs 2.71 m/s^2,
+    #   bags 20261201_195103 and 20261201_194712)
+    grip_accel_limit: 5.0      # m/s^2 combined friction-circle budget (a_x^2 + a_y^2 <= grip^2)
     min_corner_accel: 0.5      # m/s^2 longitudinal accel floor during tight cornering
     wheelbase: 0.3302          # m (matches vesc_to_odom_node)
     high_steer_angle: 0.25     # rad (~14 deg) threshold for low-speed high-steer launch cap
