@@ -36,3 +36,7 @@
       # 12-17 fps there, far too slow for the Orin
       max_map_size: 300
       max_landmarks_distance: 100.0  # 15 m helped a little on the short bag only; untested on the car
+      # Loop closure at most once a second (default 0 = every frame). On the Orin, 0 stalled
+      # track() for up to 2.7 s once the car revisited places (double_loop lap 2: ~7 fps); 1000
+      # kept every 10 s window above the camera's 59 fps, same trajectory (mean 9 cm apart)
+      throttling_time_ms: 1000
