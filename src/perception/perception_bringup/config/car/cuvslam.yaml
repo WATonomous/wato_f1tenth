@@ -58,10 +58,12 @@
       vertical_step: 0.1
       angular_step_rads: 0.05
       # A fix this far from the current estimate is rejected; this many rejected in a row means
-      # the estimate is wrong: localize again with the wide search. Good fixes moved the pose
-      # < 6 cm on double_loop; 0.5 m let one 43 cm bad fix through. Some fixes come back turned
-      # ~180 deg (the corridor looks alike both ways): the yaw limit rejects those.
-      max_jump_m: 0.2
+      # the estimate is wrong: localize again (first answer accepted only when a second fix
+      # agrees). Fixes turned > 90 deg (matched facing backwards, 27 % of cross-drive fixes)
+      # are ignored. Same drive: good fixes moved the pose < 6 cm, one bad fix was 43 cm off.
+      # Cross drive (double_loop in the multi_loop map): 0.2 m caused one re-localization on
+      # three consistent 26-31 cm fixes; 12.6 cm median error against the other map.
+      max_jump_m: 0.3
       max_jump_deg: 10.0
       max_rejected: 3
 

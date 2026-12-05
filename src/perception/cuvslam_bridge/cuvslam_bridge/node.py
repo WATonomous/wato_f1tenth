@@ -341,6 +341,7 @@ class CuvslamNode(Node):
                 if self.rejected_in_row >= self.p["fix.max_rejected"]:
                     self.get_logger().warn("fixes keep disagreeing: localizing again")
                     self.state, self.correction, self.pending = LOCALIZING, None, None
+                    self.localize_started = None  # time the re-localization from now
                 return
             self.rejected_in_row = 0
             self.correction = candidate
@@ -438,6 +439,7 @@ class CuvslamNode(Node):
                 self.get_logger().warn("visual odometry lost")
             # odometry restarts in a new frame: the correction no longer applies
             self.state, self.correction, self.pending = LOST, None, None
+            self.localize_started = None
             self.vo_history.clear()
             return
         if self.state == LOST:
