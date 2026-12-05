@@ -110,6 +110,9 @@ PARAMS = {
     "slam.throttling_time_ms": 0,
     "slam.sync_mode": False,
 }
+# A fix turned more than this from the estimate matched the corridor facing backwards (seen on
+# 27 % of cross-drive fixes on double_loop vs the multi_loop map): ignored, never acted on
+FLIP_DEG = 90.0
 STATUS_PERIOD_S = 1.0
 LOG_PERIOD_S = 10.0
 VO_HISTORY = 900  # frames of odometry kept to match fixes (15 s at 60 Hz)
@@ -146,7 +149,7 @@ class Window:
     def __init__(self):
         self.start = time.monotonic()
         self.pairs = self.tracked = self.dropped = self.lost = 0
-        self.fixes_ok = self.fixes_failed = self.fixes_rejected = 0
+        self.fixes_ok = self.fixes_failed = self.fixes_rejected = self.fixes_flipped = 0
         self.track_s, self.latency_s, self.fix_s, self.fix_step_m = [], [], [], []
 
 
@@ -173,6 +176,7 @@ class CuvslamNode(Node):
         self.infos = {}
         self.state = WAITING
         self.correction = None  # map_T_world(VO), rig coordinates
+        self.pending = None  # LOCALIZING: correction from a fix awaiting a second one
         self.vo_history = deque(maxlen=VO_HISTORY)  # (stamp, world_T_rig)
         self.last_map_pose = None  # last published map_T_rig, guess after odometry loss
         self.last_request = 0.0
@@ -319,41 +323,74 @@ class CuvslamNode(Node):
                     f"localization failed: {error}", throttle_duration_sec=5.0
                 )
             return
-        candidate = map_t_rig @ geometry.invert(vo_then)
+        candidate = map_t_rig @ geometry.invert(vo_then)  # map_T_world(odometry)
+        max_m, max_deg = self.p["fix.max_jump_m"], self.p["fix.max_jump_deg"]
+
         if self.state == LOCALIZED:
             step_m, step_deg = jump(self.correction @ vo_then, map_t_rig)
-            if (
-                step_m > self.p["fix.max_jump_m"]
-                or step_deg > self.p["fix.max_jump_deg"]
-            ):
+            if step_deg > FLIP_DEG:
+                self.count("fixes_flipped")  # known failure: matched facing backwards
+                return
+            if step_m > max_m or step_deg > max_deg:
                 self.rejected_in_row += 1
-                for w in (self.window, self.total):
-                    w.fixes_rejected += 1
+                self.count("fixes_rejected")
                 self.get_logger().warn(
                     f"rejected a map fix {step_m:.2f} m / {step_deg:.1f} deg away "
                     f"({self.rejected_in_row} in a row)"
                 )
                 if self.rejected_in_row >= self.p["fix.max_rejected"]:
                     self.get_logger().warn("fixes keep disagreeing: localizing again")
-                    self.state, self.correction = LOCALIZING, None
+                    self.state, self.correction, self.pending = LOCALIZING, None, None
                 return
+            self.rejected_in_row = 0
+            self.correction = candidate
+            self.last_fix_time = time.monotonic()
+            self.count("fixes_ok")
             for w in (self.window, self.total):
                 w.fix_step_m.append(step_m)
-        self.rejected_in_row = 0
-        self.correction = candidate
-        self.last_fix_time = time.monotonic()
-        for w in (self.window, self.total):
-            w.fixes_ok += 1
-        if self.state == LOCALIZING:
-            self.state = LOCALIZED
-            if self.localize_started is not None:
-                self.localized_after_s = time.monotonic() - self.localize_started
-            pose = self.frames.to_base(map_t_rig)
-            self.get_logger().info(
-                f"LOCALIZED after {self.localized_after_s or 0.0:.1f} s at x {pose[0, 3]:.2f} "
-                f"y {pose[1, 3]:.2f} yaw {math.degrees(geometry.yaw_of(pose)):.1f} deg "
-                f"(fix took {seconds * 1e3:.0f} ms)"
+            return
+
+        # LOCALIZING: a fix only becomes the estimate once the next fix agrees with it
+        if self.last_map_pose is not None:
+            turned = abs(
+                math.degrees(
+                    (
+                        self.base_yaw(map_t_rig)
+                        - self.base_yaw(self.last_map_pose)
+                        + math.pi
+                    )
+                    % (2 * math.pi)
+                    - math.pi
+                )
             )
+            if turned > FLIP_DEG:
+                self.count("fixes_flipped")
+                return
+        self.count("fixes_ok")
+        if self.pending is not None:
+            step_m, step_deg = jump(self.pending @ vo_then, map_t_rig)
+            if step_m <= max_m and step_deg <= max_deg:
+                self.state, self.correction, self.pending = LOCALIZED, candidate, None
+                self.rejected_in_row = 0
+                self.last_fix_time = time.monotonic()
+                if self.localize_started is not None:
+                    self.localized_after_s = time.monotonic() - self.localize_started
+                pose = self.frames.to_base(map_t_rig)
+                self.get_logger().info(
+                    f"LOCALIZED after {self.localized_after_s or 0.0:.1f} s at x "
+                    f"{pose[0, 3]:.2f} y {pose[1, 3]:.2f} yaw "
+                    f"{math.degrees(geometry.yaw_of(pose)):.1f} deg (two fixes agree, "
+                    f"{step_m * 100:.1f} cm apart; fix took {seconds * 1e3:.0f} ms)"
+                )
+                return
+        self.pending = candidate
+
+    def base_yaw(self, map_t_rig):
+        return geometry.yaw_of(self.frames.to_base(map_t_rig))
+
+    def count(self, name):
+        for w in (self.window, self.total):
+            setattr(w, name, getattr(w, name) + 1)
 
     # --- tracking ---------------------------------------------------------------
 
@@ -400,7 +437,7 @@ class CuvslamNode(Node):
             if self.state != LOST:
                 self.get_logger().warn("visual odometry lost")
             # odometry restarts in a new frame: the correction no longer applies
-            self.state, self.correction = LOST, None
+            self.state, self.correction, self.pending = LOST, None, None
             self.vo_history.clear()
             return
         if self.state == LOST:
@@ -486,6 +523,7 @@ class CuvslamNode(Node):
             "fixes_ok": w.fixes_ok,
             "fixes_failed": w.fixes_failed,
             "fixes_rejected": w.fixes_rejected,
+            "fixes_flipped": w.fixes_flipped,
             "fix_ms_mean": fix_mean,
             "fix_ms_max": fix_max,
             "fix_step_cm_mean": step_mean,
@@ -527,10 +565,11 @@ class CuvslamNode(Node):
             self.get_logger().info(
                 f"{s['state']}: {s['tracked_hz']} of {s['pairs_hz']} Hz, track "
                 f"{s['track_ms_mean']} ms (max {s['track_ms_max']}), fixes {s['fixes_ok']} ok "
-                f"{s['fixes_failed']} failed {s['fixes_rejected']} rejected, fix "
+                f"{s['fixes_failed']} failed {s['fixes_rejected']} rejected {s['fixes_flipped']} "
+                f"flipped, fix "
                 f"{s['fix_ms_mean']} ms, step {s['fix_step_cm_mean']} cm (max "
                 f"{s['fix_step_cm_max']}) | total: dropped {t['dropped']}, lost {t['lost']}, "
-                f"fixes {t['fixes_ok']}/{t['fixes_ok'] + t['fixes_failed'] + t['fixes_rejected']}"
+                f"fixes {t['fixes_ok']}/{t['fixes_ok'] + t['fixes_failed'] + t['fixes_rejected'] + t['fixes_flipped']}"
             )
 
     def destroy_node(self):
