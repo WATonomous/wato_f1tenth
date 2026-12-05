@@ -207,3 +207,16 @@ def test_car_config_keys_are_node_parameters():
     assert not unknown, (
         f"keys in cuvslam.yaml that cuvslam_node does not declare: {unknown}"
     )
+
+
+def test_fix_jump():
+    from cuvslam_bridge.node import jump
+
+    a = geometry.make_transform((0, 0, 0, 1), (1.0, 2.0, 0.0))
+    yaw = math.radians(20)
+    b = a @ geometry.make_transform(
+        (0, 0, math.sin(yaw / 2), math.cos(yaw / 2)), (0.3, 0.4, 0)
+    )
+    step_m, step_deg = jump(a, b)
+    assert step_m == pytest.approx(0.5)
+    assert step_deg == pytest.approx(20.0)

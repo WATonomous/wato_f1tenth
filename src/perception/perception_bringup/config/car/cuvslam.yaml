@@ -38,14 +38,30 @@
     initial_x: 0.0
     initial_y: 0.0
     initial_yaw: 0.0
-    # Search grid around that guess (untested values: +-2 m in 0.25 m steps, ~3 deg steps)
+    # Search grid around that guess for the first fix (and after odometry is lost): +-2 m in
+    # 0.25 m steps, ~3 deg steps (untested at this size)
     localization:
       horizontal_search_radius: 2.0
       horizontal_step: 0.25
       vertical_search_radius: 0.2
       vertical_step: 0.1
       angular_step_rads: 0.05
-    relocalize_retry_s: 2.0
+    # Map fixes once localized: odometry runs every frame (~1.5 ms) and a separate process
+    # localizes the latest frame in the map every period_s, searching around the current
+    # estimate. On double_loop_test, one-shot fixes from guesses 0.3 m / 5 deg off: 93/93
+    # localized, error mostly < 1 cm, 0.3-1 s each (+-1 m search there).
+    fix:
+      period_s: 0.5
+      horizontal_search_radius: 0.5
+      horizontal_step: 0.25
+      vertical_search_radius: 0.2
+      vertical_step: 0.1
+      angular_step_rads: 0.05
+      # A fix this far from the current estimate is rejected; this many rejected in a row means
+      # the estimate is wrong: localize again with the wide search
+      max_jump_m: 0.5
+      max_jump_deg: 10.0
+      max_rejected: 3
 
     # Our D435i over-reads stereo depth: cuVSLAM maps came out 6-8 % too large. Moving the right
     # camera's principal point by +0.40 px (a disparity correction) gave scale 1.00 and cut the map
@@ -71,8 +87,7 @@
       # track() for up to 2.7 s once the car revisited places (double_loop lap 2: ~7 fps); 1000
       # kept every 10 s window above the camera's 59 fps, same trajectory (mean 9 cm apart)
       throttling_time_ms: 1000
-      # SLAM in the tracking thread. The background mode (false, the library default) crashes
-      # (segfault inside track()) a few frames after localize_in_map() succeeds, in cuVSLAM
-      # 17.0.1 on the Orin; NVIDIA's own localization test and example use sync mode too.
-      # Cost: loop closures run inside track() instead of beside it.
-      sync_mode: true
+      # SLAM in a background thread (mapping: slam mode and cuvslam_bag). The localization
+      # mode's map fixes always use sync mode in their own process (cuvslam_bridge/localizer.py):
+      # background SLAM segfaults right after localize_in_map() succeeds (cuVSLAM 17.0.1, Orin)
+      sync_mode: false
