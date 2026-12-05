@@ -82,8 +82,7 @@ def stamp_ns(header):
     return int(header.stamp.sec) * 1_000_000_000 + int(header.stamp.nanosec)
 
 
-def pose_to_transform(pose):
-    return geometry.make_transform(pose.rotation, pose.translation)
+pose_to_transform = rig.pose_to_transform
 
 
 def odom_to_transform(msg):
@@ -154,7 +153,9 @@ def main(argv=None):  # noqa: C901 (one linear pass over the bag)
     out = os.path.abspath(args.out or f"cuvslam_{os.path.basename(bag)}")
     os.makedirs(out, exist_ok=True)
 
-    left_topic, right_topic = params["left_image_topic"], params["right_image_topic"]
+    transport = params.get("bag_image_transport", "zstd")
+    left_topic = rig.image_topic(params["left_image_topic"], transport)
+    right_topic = rig.image_topic(params["right_image_topic"], transport)
     left_info_topic, right_info_topic = (
         params["left_info_topic"],
         params["right_info_topic"],

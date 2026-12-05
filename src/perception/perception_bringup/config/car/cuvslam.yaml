@@ -1,13 +1,16 @@
 ---
 # cuVSLAM (cuvslam_bridge) on the car's D435i infrared stereo pair (REALSENSE_MODE=vslam).
-# Read by `cuvslam_bag` (offline, on a bag) now and by the live node later, so it is a ROS
-# parameter file. Starting values: the best real-time cuVSLAM run of the "F1TENTH SLAM shootout"
+# Read by cuvslam_node (live, launch/cuvslam.launch.yaml) and by `cuvslam_bag` (offline, on a
+# bag). Starting values: the best real-time cuVSLAM run of the "F1TENTH SLAM shootout"
 # (Eidos round 22, multi_loop_closure r05, 0.111 m map error on our own corridor bags).
 /**:
   ros__parameters:
-    # Topics as recorded by the car_vslam bag preset (zstd = image_transport's zstd plugin).
-    left_image_topic: /camera/camera/infra1/image_rect_raw/zstd
-    right_image_topic: /camera/camera/infra2/image_rect_raw/zstd
+    # Raw image topics; the transport is added to the name (zstd -> .../image_rect_raw/zstd).
+    # Live the node takes raw images (no decode cost); bags hold the zstd ones (car_vslam preset).
+    left_image_topic: /camera/camera/infra1/image_rect_raw
+    right_image_topic: /camera/camera/infra2/image_rect_raw
+    image_transport: raw
+    bag_image_transport: zstd
     left_info_topic: /camera/camera/infra1/camera_info
     right_info_topic: /camera/camera/infra2/camera_info
     # Frames: the rig is the left infrared camera's optical frame (OpenCV axes: x right, y down,
@@ -15,6 +18,34 @@
     # it froze sideways motion in the shootout. Poses are reported for base_frame.
     base_frame: base_link
     left_optical_frame: camera_infra1_optical_frame
+
+    # Live node (cuvslam_node) only.
+    #   mode: localization = load map_dir, localize in it, then publish the pose in that map
+    #         slam         = build a new map from scratch (save it with the ~/save_map service)
+    # map_dir is a folder holding data.mdb, as written by `cuvslam_bag --save-map` (<out>/map)
+    # or by ~/save_map. The launch file overrides mode and map_dir from its arguments.
+    mode: localization
+    map_dir: ""
+    # The map frame is where base_link was when the map started. Publishing only, no TF yet
+    # (the particle filter owns map -> odom); the localization pose has jumps at loop closures.
+    map_frame: map
+    odom_frame: cuvslam_odom
+    localization_topic: /cuvslam/localization/odom
+    odometry_topic: /cuvslam/odom
+    status_topic: /cuvslam/status
+    # Where the car is in the map when the node starts (base_link x, y in m, yaw in rad).
+    # Default: where the mapping run started. Keep the car still until the status says LOCALIZED.
+    initial_x: 0.0
+    initial_y: 0.0
+    initial_yaw: 0.0
+    # Search grid around that guess (untested values: +-2 m in 0.25 m steps, ~3 deg steps)
+    localization:
+      horizontal_search_radius: 2.0
+      horizontal_step: 0.25
+      vertical_search_radius: 0.2
+      vertical_step: 0.1
+      angular_step_rads: 0.05
+    relocalize_retry_s: 2.0
 
     # Our D435i over-reads stereo depth: cuVSLAM maps came out 6-8 % too large. Moving the right
     # camera's principal point by +0.40 px (a disparity correction) gave scale 1.00 and cut the map

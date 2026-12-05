@@ -22,6 +22,8 @@ from dataclasses import dataclass
 
 import yaml
 
+from cuvslam_bridge import geometry
+
 # D435 baselines are 50 mm; anything far off means a wrong camera_info
 MIN_BASELINE_M = 0.02
 MAX_BASELINE_M = 0.2
@@ -71,6 +73,42 @@ def stereo_from_infos(left_info, right_info, right_cx_offset_px=0.0):
     if (left.width, left.height) != (right.width, right.height):
         raise ValueError("left and right images differ in size")
     return left, right, baseline_from_info(right_info)
+
+
+def image_topic(base, transport):
+    """Image topic for an image_transport transport ("raw", "zstd", ...)."""
+    return base if transport in ("", "raw") else f"{base.rstrip('/')}/{transport}"
+
+
+def pose_to_transform(pose):
+    """cuvslam.Pose -> 4x4 (OpenCV axes, as cuVSLAM gives it)."""
+    return geometry.make_transform(pose.rotation, pose.translation)
+
+
+def transform_to_pose(cuvslam, transform):
+    q, t = geometry.split_transform(transform)
+    return cuvslam.Pose(
+        rotation=[float(v) for v in q], translation=[float(v) for v in t]
+    )
+
+
+class RigToBase:
+    """Converts cuVSLAM rig poses (OpenCV, world = rig at the start) to base_link poses (ROS axes).
+
+    base_t_rig is the static transform base_link -> left optical frame. A cuVSLAM world_T_rig
+    becomes map_T_base = base_t_rig @ world_T_rig @ rig_t_base, so the map frame is where
+    base_link was when the map started.
+    """
+
+    def __init__(self, base_t_rig):
+        self.base_t_rig = base_t_rig
+        self.rig_t_base = geometry.invert(base_t_rig)
+
+    def to_base(self, world_t_rig):
+        return self.base_t_rig @ world_t_rig @ self.rig_t_base
+
+    def to_rig(self, map_t_base):
+        return self.rig_t_base @ map_t_base @ self.base_t_rig
 
 
 def load_params(path):

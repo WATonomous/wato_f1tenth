@@ -1,0 +1,35 @@
+---
+# cuvslam.launch.yaml
+# Live cuVSLAM on the RealSense infrared pair (car only: needs REALSENSE=true REALSENSE_MODE=vslam
+# in interfacing). Not started by perception.launch.yaml yet; run it in the perception container:
+#
+#   ros2 launch perception_bringup cuvslam.launch.yaml map_dir:=/ws/bags/<run>/map
+#   ros2 launch perception_bringup cuvslam.launch.yaml mode:=slam map_dir:=/ws/bags/new_map
+#     (then: ros2 service call /cuvslam_node/save_map std_srvs/srv/Trigger)
+#
+# Publishes /cuvslam/localization/odom, /cuvslam/odom and /cuvslam/status (cuvslam_bridge README).
+
+launch:
+  - arg:
+      name: mode
+      default: "localization"
+      description: "localization (load map_dir and localize in it) or slam (build a new map)"
+
+  # Required in both modes (no default: an empty launch value does not make an empty string)
+  - arg:
+      name: map_dir
+      description: "Folder with the cuVSLAM map (data.mdb): loaded in localization mode, written by ~/save_map"
+
+  - node:
+      pkg: cuvslam_bridge
+      exec: cuvslam_node
+      name: cuvslam_node
+      output: screen
+      param:
+        - from: "$(find-pkg-share perception_bringup)/config/car/cuvslam.yaml"
+        - name: mode
+          value: "$(var mode)"
+        - name: map_dir
+          value: "$(var map_dir)"
+        - name: use_sim_time
+          value: false

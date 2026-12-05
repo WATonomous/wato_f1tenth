@@ -27,12 +27,13 @@ setup(
     zip_safe=True,
     maintainer="WATonomous",
     maintainer_email="hello@watonomous.ca",
-    description="cuVSLAM on the RealSense infrared pair: offline bag runner",
+    description="cuVSLAM on the RealSense infrared pair: live node and offline bag runner",
     license="Apache-2.0",
     extras_require={"test": ["pytest"]},
     entry_points={
         "console_scripts": [
             "cuvslam_bag = cuvslam_bridge.bag_runner:main",
+            "cuvslam_node = cuvslam_bridge.node:main",
         ],
     },
 )

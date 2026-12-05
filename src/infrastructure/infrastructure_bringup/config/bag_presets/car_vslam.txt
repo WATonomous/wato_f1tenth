@@ -46,6 +46,11 @@
 /camera/camera/infra2/camera_info
 /camera/camera/imu
 
+# cuVSLAM (perception_bringup cuvslam.launch.yaml), when it runs
+/cuvslam/localization/odom
+/cuvslam/odom
+/cuvslam/status
+
 # Computer health and pack power (system_monitor)
 /system/status
 /system/power

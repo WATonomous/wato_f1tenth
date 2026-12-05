@@ -173,3 +173,37 @@ def test_car_config_loads():
     assert params["right_cx_offset_px"] == pytest.approx(0.4)
     assert params["slam"]["planar_constraints"] is True
     assert params["odometry"]["odometry_mode"] == "multicamera"
+
+
+def test_image_topic():
+    base = "/camera/camera/infra1/image_rect_raw"
+    assert rig.image_topic(base, "raw") == base
+    assert rig.image_topic(base, "zstd") == base + "/zstd"
+
+
+def test_rig_to_base_round_trip():
+    frames = rig.RigToBase(
+        _optical_tree().lookup("base_link", "camera_infra1_optical_frame")
+    )
+    m = geometry.make_transform((0.0, 0.0, 0.3826834, 0.9238795), (2.0, -1.0, 0.0))
+    np.testing.assert_allclose(frames.to_base(frames.to_rig(m)), m, atol=1e-9)
+    # the rig at its own origin is base_link at the map origin
+    np.testing.assert_allclose(frames.to_base(np.eye(4)), np.eye(4), atol=1e-12)
+
+
+def test_car_config_keys_are_node_parameters():
+    """A key the node does not declare would be silently ignored by ROS."""
+    from cuvslam_bridge.node import PARAMS
+
+    def flat(d, prefix=""):
+        for k, v in d.items():
+            if isinstance(v, dict):
+                yield from flat(v, f"{prefix}{k}.")
+            else:
+                yield prefix + k
+
+    bag_only = {"bag_image_transport", "slam.enabled"}
+    unknown = set(flat(rig.load_params(CONFIG))) - set(PARAMS) - bag_only
+    assert not unknown, (
+        f"keys in cuvslam.yaml that cuvslam_node does not declare: {unknown}"
+    )
