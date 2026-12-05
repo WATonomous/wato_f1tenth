@@ -71,3 +71,8 @@
       # track() for up to 2.7 s once the car revisited places (double_loop lap 2: ~7 fps); 1000
       # kept every 10 s window above the camera's 59 fps, same trajectory (mean 9 cm apart)
       throttling_time_ms: 1000
+      # SLAM in the tracking thread. The background mode (false, the library default) crashes
+      # (segfault inside track()) a few frames after localize_in_map() succeeds, in cuVSLAM
+      # 17.0.1 on the Orin; NVIDIA's own localization test and example use sync mode too.
+      # Cost: loop closures run inside track() instead of beside it.
+      sync_mode: true

@@ -88,6 +88,7 @@ PARAMS = {
     "slam.max_map_size": 300,
     "slam.max_landmarks_distance": 100.0,
     "slam.throttling_time_ms": 0,
+    "slam.sync_mode": False,
 }
 # Once localization reports success, the SLAM pose must agree with it (moved on by odometry)
 # within this distance before it is published: cuVSLAM applies the result a few frames later
