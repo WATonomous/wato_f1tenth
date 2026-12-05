@@ -1,0 +1,38 @@
+---
+# cuVSLAM (cuvslam_bridge) on the car's D435i infrared stereo pair (REALSENSE_MODE=vslam).
+# Read by `cuvslam_bag` (offline, on a bag) now and by the live node later, so it is a ROS
+# parameter file. Starting values: the best real-time cuVSLAM run of the "F1TENTH SLAM shootout"
+# (Eidos round 22, multi_loop_closure r05, 0.111 m map error on our own corridor bags).
+/**:
+  ros__parameters:
+    # Topics as recorded by the car_vslam bag preset (zstd = image_transport's zstd plugin).
+    left_image_topic: /camera/camera/infra1/image_rect_raw/zstd
+    right_image_topic: /camera/camera/infra2/image_rect_raw/zstd
+    left_info_topic: /camera/camera/infra1/camera_info
+    right_info_topic: /camera/camera/infra2/camera_info
+    # Frames: the rig is the left infrared camera's optical frame (OpenCV axes: x right, y down,
+    # z forward). planar_constraints only works with the rig in OpenCV axes; with base_link axes
+    # it froze sideways motion in the shootout. Poses are reported for base_frame.
+    base_frame: base_link
+    left_optical_frame: camera_infra1_optical_frame
+
+    # Our D435i over-reads stereo depth: cuVSLAM maps came out 6-8 % too large. Moving the right
+    # camera's principal point by +0.40 px (a disparity correction) gave scale 1.00 and cut the map
+    # error 2-4x in the shootout. Recalibrating the camera would make this 0.
+    right_cx_offset_px: 0.4
+
+    odometry:
+      # Stereo only. Stereo + IMU was worse in the shootout, and our D435i has no IMU calibration.
+      odometry_mode: multicamera
+      multicam_mode: precision
+      rectified_stereo_camera: true  # image_rect_raw: the driver already rectifies the IR pair
+      use_motion_model: true
+      use_denoising: false  # no effect in this build (shootout)
+
+    slam:
+      enabled: true
+      planar_constraints: true  # the car drives on a flat floor
+      # 300 poses (the default) ran 157 fps on an RTX 5070; unlimited (0) gained 2 mm and ran
+      # 12-17 fps there, far too slow for the Orin
+      max_map_size: 300
+      max_landmarks_distance: 100.0  # 15 m helped a little on the short bag only; untested on the car
