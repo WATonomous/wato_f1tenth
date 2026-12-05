@@ -58,8 +58,10 @@
       vertical_step: 0.1
       angular_step_rads: 0.05
       # A fix this far from the current estimate is rejected; this many rejected in a row means
-      # the estimate is wrong: localize again with the wide search
-      max_jump_m: 0.5
+      # the estimate is wrong: localize again with the wide search. Good fixes moved the pose
+      # < 6 cm on double_loop; 0.5 m let one 43 cm bad fix through. Some fixes come back turned
+      # ~180 deg (the corridor looks alike both ways): the yaw limit rejects those.
+      max_jump_m: 0.2
       max_jump_deg: 10.0
       max_rejected: 3
 
