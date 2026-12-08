@@ -1,7 +1,7 @@
 # Set up this repo for a person and their agents
 
 Find out what access the person has, connect it, and write it down once, so later agents don't ask
-again. Run this when `agents/local.md` doesn't exist, or when someone asks to set up the repo.
+again. Run this when `agents/local-access.md` doesn't exist, or when someone asks to set up the repo.
 
 ## Rules
 
@@ -66,7 +66,7 @@ Run the check again, and say plainly what still fails.
 
 ## 4. Write it down
 
-`agents/local.md` (git-ignored, about 20 lines). Facts and dates only:
+`agents/local-access.md` (git-ignored, about 20 lines). Facts and dates only:
 
 ```markdown
 # This machine (local, never committed)

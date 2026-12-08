@@ -13,8 +13,8 @@ ssh_config/
 .ruff_cache/
 
 watod-config.local.sh
-# what this person can reach (agents/workflows/setup.md)
-/agents/local.md
+# what this person can reach, written by agents/workflows/setup.md
+/agents/local-access.md
 
 /bags/
 src/bags/

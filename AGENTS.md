@@ -18,9 +18,9 @@ Everything runs in Docker through `./watod`, a wrapper around `docker compose`.
 
 ## First time on this machine
 
-Read `agents/local.md` if it exists: what this person can reach and what agents may do. If it doesn't,
-offer to run `agents/workflows/setup.md` before starting (it takes a few questions). If they decline,
-write `agents/local.md` with only "Setup declined <date>", don't ask again, and carry on. Skip this in
+Read `agents/local-access.md` if it exists: what this person can reach. If it doesn't, offer to run
+`agents/workflows/setup.md` before starting (it takes a few questions). If they decline, write
+`agents/local-access.md` with only "Setup declined <date>", don't ask again, and carry on. Skip this in
 CI, as a sub-agent, or when nobody can answer. Never ask for passwords, private keys or tokens.
 
 ## Where the repo is right now

@@ -4,6 +4,10 @@ All agent instructions live in `AGENTS.md`, so every tool shares one source. Rea
 
 @AGENTS.md
 
+What this person can reach, if set up (git-ignored, written by `repo-setup`):
+
+@agents/local-access.md
+
 Skills in `.claude/skills/` wrap the shared workflows: `repo-setup` (first-time access and SSH
 setup), `add-a-node`, `add-controller`,
 `add-local-planner`, `port-to-jazzy`, `update-legacy-branch`, `car-bringup`, `car-ssh` (run
