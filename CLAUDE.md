@@ -8,6 +8,11 @@ What this person can reach, if set up (git-ignored, written by `repo-setup`):
 
 @agents/local-access.md
 
+Your own standing permissions for this checkout, if you have written any (git-ignored; copy
+`agents/local.example.md` to create it):
+
+@agents/local.md
+
 Skills in `.claude/skills/` wrap the shared workflows: `repo-setup` (first-time access and SSH
 setup), `add-a-node`, `add-controller`,
 `add-local-planner`, `port-to-jazzy`, `update-legacy-branch`, `car-bringup`, `car-ssh` (run
