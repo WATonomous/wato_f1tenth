@@ -18,8 +18,8 @@ this file.
 | Its README and agent notes | `tools/wato_f1tenth_model_farm/README.md`, `AGENTS.md`: environment, code layout, WATcloud jobs |
 | Data | `data/` (`DATA_DIR`): `recordings/`, `datasets/`, `predictions/`, git-ignored |
 
-Other branches in that repo hold work in progress (for example `ROS-bag-extraction-tool`,
-`object-detection`); check them before starting the same task.
+Other branches in that repo hold work in progress (for example `object-detection`); check them
+before starting the same task.
 
 ## Rules
 
@@ -48,8 +48,8 @@ Other branches in that repo hold work in progress (for example `ROS-bag-extracti
 2. **Name the session** `<YYYYMMDD>_<location>_r<NN>`, for example `20261006_e7-hallway_r03`
    (one camera, calibration and environment per session; Data Standard, section 2).
 3. **Copy the bag** unchanged to `data/recordings/<session_id>/` in the farm.
-4. **Extract** RGB/depth pairs into `data/datasets/<session_id>/` (`rgb/`, `depth/`, `meta/`,
-   `session.json`). Timestamps come from `header.stamp` in integer nanoseconds, never bag receive
+4. **Extract** with `farm extract data/recordings/<session_id> --session <session_id> --environment
+   hallway --stride 15` (the farm's `src/extractor/README.md`) into `data/datasets/<session_id>/`. Timestamps come from `header.stamp` in integer nanoseconds, never bag receive
    time. Sample IDs are permanent once assigned (section 2.2). Depth must be aligned to colour
    (section 4): the driver's aligned topic when the bag has it, otherwise extraction aligns it.
 5. **Annotate**: SAM3 pre-labels reviewed in CVAT. Detection boxes go in `labels/` (YOLO,
