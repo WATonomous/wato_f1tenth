@@ -113,7 +113,7 @@ Since 2026-11-12 the car runs the EKF (`ekf` defaults to on on the car) and the 
 `/hal/filter_scan` and `/hal/ekf_odom`, against the localization lag under hard braking. The EKF owns
 the `odom -> base_link` TF there (`vesc.yaml` `publish_tf: false`): turning it off (`ekf:=false`) needs
 `publish_tf: true` and `odometry_topic: /hal/odom` back. The particle filter's braking gate
-(`braking_gate_*` in `localize.yaml`) is off by default. No e-brake (`ebrake:=true` switches it on; the
+(`braking_gate_*` in `localize.yaml`) is on, in `skip` mode from 6 m/s (`agents/status/localization-fix.md`). No e-brake (`ebrake:=true` switches it on; the
 mux keeps its slot at priority 100).
 
 Mux priorities: e-brake 100, teleop 50, keyboard (Foxglove panel) and autonomy 25 (0.2 s timeouts), in
