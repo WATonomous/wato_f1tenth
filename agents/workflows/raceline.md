@@ -4,6 +4,7 @@ How a track's racelines are made with the raceline generator in `tools/`, both d
 give the car more room at speed. The generator is its own repo; this repo keeps only the results in
 `src/world_modeling/race_tracks/tracks/<track>/`. **The only step that needs a person is drawing the
 track's edges** (when the map is not already one clean ring). Agents run everything else.
+A whole run, stage by stage with a check after each: `agents/pipelines/raceline/`.
 
 ## Where things are
 

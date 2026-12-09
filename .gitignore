@@ -29,6 +29,8 @@ install/
 log/
 # system_monitor black box on the car (watod blackbox)
 /logs/
+# pipeline runs (agents/pipelines/): per-run notes, kept on this machine
+/runs/
 # tool repos cloned by `watod tools` (they follow their own branch, not pinned here)
 /tools/*/
 /external/

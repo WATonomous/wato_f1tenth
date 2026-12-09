@@ -3,6 +3,7 @@
 How code gets onto the Jetson and how the car is brought up. Agents prepare changes and
 write commands; **a human runs everything on the car** (`AGENTS.md` rules 1 and 2).
 Sources: `docs/mppi/` (from `mppi_test`) and the old `jetson_pf` / `jetson_up` launch files.
+A test session at the car, step by step: `agents/pipelines/car-session/`.
 
 ## Status on `big_infra_update`
 

@@ -1,6 +1,6 @@
 ---
 name: car-ssh
-description: Run commands on the Jetson car over SSH from this machine (build, start, check topics, read logs) without logging an agent into the shared car. Use when asked to do anything on the robot, the car, the Jetson or micro-orin.
+description: Run one-off commands on the Jetson car over SSH from this machine (check its state, build, read logs, look at files) without logging an agent into the shared car. Use when asked to do something on the robot, the car, the Jetson or micro-orin outside a test session. For a test session (bring-up, drives, bags, tuning), use car-session.
 ---
 
 # Work on the car over SSH

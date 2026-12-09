@@ -77,7 +77,11 @@ Keep detection in one function in `watod`, and allow `PLATFORM` / `GPU` override
 
 - `AGENTS.md` stays under 200 lines and only indexes; details go in `agents/`.
 - `CLAUDE.md` only imports `AGENTS.md` and the human's git-ignored `agents/local.md` (a missing
-  import is skipped). `.claude/skills/*` point to `agents/workflows/*` and add no rules of their own.
+  import is skipped). `.claude/skills/*` point to `agents/workflows/*` or `agents/pipelines/*` and
+  add no rules of their own.
+- `agents/pipelines/<name>/` holds a repeatable job as numbered stage contracts (how, and how to
+  change one: `agents/pipelines/CONTEXT.md`). Runs write to the git-ignored `runs/`, which
+  `.dockerignore` also keeps out of build contexts.
 - `.claude/settings.json` is shared, and in Claude Code a `deny` or `ask` rule beats any personal
   `allow`. So `deny` holds only what nobody may do (hardware, `sudo`, plain force push), `ask`
   holds what must prompt every person every time (table in `workflows/git.md`), and commands a
