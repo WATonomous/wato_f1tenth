@@ -100,7 +100,7 @@ Read `agents/architecture.md` first for anything non-trivial. Then pick what fit
 | `agents/workflows/build-and-test.md` | You need to build, run or test something |
 | `agents/workflows/build.md` | You build images: which machine, which command, keeping rebuilds fast |
 | `agents/workflows/git.md` | You branch, commit, push, squash or rebase (no interactive git), or need to delete something |
-| `agents/pipelines/CONTEXT.md` | You run a car test session, review a PR or make a raceline: staged runs you can resume |
+| `agents/pipelines/CONTEXT.md` | You run a staged job you can resume: car session, PR review, raceline, legacy branch, new controller or planner, VESC tuning, dataset, WATcloud job |
 | `agents/workflows/add-a-node.md` | You are adding a node or a package |
 | `agents/workflows/add-controller.md` | You are adding or swapping a controller, or need the planner/controller interface |
 | `agents/workflows/add-local-planner.md` | You are adding or porting a local planner |

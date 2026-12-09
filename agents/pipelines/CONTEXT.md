@@ -9,6 +9,11 @@ Methodology, <https://github.com/RinDig/icm-architect>), cut down to what this r
 | `car-session/` | one sitting at the car: check, bring up, drive, analyse, wrap up | `car-session` |
 | `pr-review/` | one review round of one PR | `review-pr` |
 | `raceline/` | one track, both directions, from map to a driven check | `raceline` |
+| `legacy-branch/` | one old-layout branch, replayed with its authors onto `port/<branch>` | `update-legacy-branch` |
+| `add-algorithm/` | one controller or local planner, from template to a sim lap | `add-controller`, `add-local-planner` |
+| `vesc-tune/` | one tuning sitting: backup, one change and one test at a time, wrap-up | `vesc-firmware` |
+| `dataset/` | one recording session, from the car to a labelled dataset in the farm | `ml-data` |
+| `watcloud-job/` | one job or session on WATcloud, from a look at what is free to nothing left running | `watcloud` |
 
 ## How a run works
 

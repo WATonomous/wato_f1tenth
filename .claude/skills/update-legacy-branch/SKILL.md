@@ -5,14 +5,12 @@ description: Bring the work on an old-layout F1TENTH branch (src/robot/..., Humb
 
 # Update a legacy branch
 
-This skill wraps the shared, tool-agnostic workflow. It adds no rules of its own.
+This skill wraps the shared, tool-agnostic pipeline. It adds no rules of its own.
 
 1. Read `AGENTS.md` (hard rules) if it is not already in context. Rule 15 (authorship) has no
-   exception except the owner/admin check in the workflow.
-2. Read `agents/workflows/update-legacy-branch.md` and follow it step by step.
-3. Run `agents/scripts/legacy_triage.py` first and show the human the whole report. Don't create
-   a branch or replay anything until they have answered every decision in it.
-4. Ask before `git switch -c`, the replay, any `git am --skip`, and every `./watod` or `docker`
-   command. Never push, and never touch the old branch.
-5. Hand back: ported commits and authors, what was dropped and why, the decisions made, and what
-   still needs a sim or car run.
+   exception except the owner/admin check in `agents/workflows/update-legacy-branch.md`.
+2. Read `agents/pipelines/CONTEXT.md`, then `agents/pipelines/legacy-branch/CONTEXT.md`.
+3. `ls runs/legacy-branch/`: resume the branch's run, or start a new one. Do the first stage that
+   has not passed, reading only its contract and its Inputs.
+4. Show the human the whole triage report, and don't branch or replay until every decision in it
+   is answered. Never push, and never touch the old branch.

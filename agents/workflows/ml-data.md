@@ -2,11 +2,11 @@
 
 How to work on perception data and models with the model farm in `tools/`. It is a separate repo
 with its own conda environment and rules; nothing in it builds or runs with the stack.
+From a drive to a labelled dataset, stage by stage: `agents/pipelines/dataset/`.
 
-Status (2026-12-01): everything new (conda setup, Data Standard library, auto-labeller, SigLIP2 check,
-CVAT round trip, `farm job`) is on the farm's `watcloud-jobs` branch; its `main` still has the old
-`watod`/Docker setup until that is merged (`git -C tools/wato_f1tenth_model_farm switch watcloud-jobs`). If the farm's README disagrees, trust its code and flag
-this file.
+Status (2026-12-08): the farm's `main` has everything (conda setup, Data Standard 1.3 library,
+`farm extract`, auto-labeller, SigLIP2 check, CVAT round trip, `farm job`), merged in its PR #23.
+If the farm's README disagrees, trust its code and flag this file.
 
 ## Where things are
 
@@ -29,7 +29,7 @@ before starting the same task.
 - **Bags are read without ROS**, with the pure-Python `rosbags` library, so the farm needs no ROS
   install on a laptop or on WATcloud.
 - **GPU work runs on WATcloud as SLURM jobs**, following `watcloud.md` here and the farm's
-  `AGENTS.md` (a job tool with presets and an idle watchdog is planned there). Ask before submitting a GPU job; never run heavy
+  `AGENTS.md` (`farm job`: presets, a GPU slice and an idle watchdog). Ask before submitting a GPU job; never run heavy
   work on the login nodes.
 - **Read the Data Standard before writing extraction, labeling, validation or training code.**
   Write data exactly in its formats. Changing the standard needs lead approval and a version bump.

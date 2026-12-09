@@ -3,6 +3,7 @@
 How to read, back up, change and test the VESC's motor settings from this machine over SSH,
 with the headless scripts in `agents/scripts/vesc/`. These settings live on the VESC, not in the
 repo: ROS only sends speed and servo commands. Read `workflows/remote-car.md` first.
+A tuning sitting, one change and one test at a time with a backup: `agents/pipelines/vesc-tune/`.
 
 ## The hardware
 

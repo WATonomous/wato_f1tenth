@@ -4,6 +4,7 @@ Brings the work on an old-layout branch (`src/robot/<pkg>`, Humble, pre-`/hal` t
 the new layout, with every commit still credited to the person who wrote it. Never merge or
 rebase the old branch itself: almost every path moved, so git sees hundreds of unrelated adds and
 deletes. Never push to it or rewrite it either; it stays as the record.
+A whole port, stage by stage with a check after each: `agents/pipelines/legacy-branch/`.
 
 Target: the branch with the new layout, `main` once `big_infra_update` is merged, until then
 `big_infra_update`.

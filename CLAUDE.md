@@ -14,9 +14,9 @@ Your own standing permissions for this checkout, if you have written any (git-ig
 @agents/local.md
 
 Skills in `.claude/skills/` wrap the shared workflows: `repo-setup` (first-time access and SSH
-setup), `add-a-node`, `add-controller`, `add-local-planner`, `port-to-jazzy`,
-`update-legacy-branch`, `car-ssh` (run commands on the Jetson over SSH from this machine),
-`vesc-firmware` (VESC Tool, motor settings and tuning on the car), `ml-data` (annotation and
-training with the model farm in `tools/`) and `watcloud` (SLURM jobs and GPUs on the cluster).
-Three run the staged pipelines in `agents/pipelines/`: `car-session` (a test session on the car),
-`review-pr` and `raceline` (the raceline generator in `tools/`).
+setup), `add-a-node`, `port-to-jazzy` and `car-ssh` (run commands on the Jetson over SSH from this
+machine). The rest run the staged pipelines in `agents/pipelines/`: `car-session` (a test session
+on the car), `review-pr`, `raceline` (the raceline generator in `tools/`), `update-legacy-branch`,
+`add-controller` and `add-local-planner`, `vesc-firmware` (VESC motor settings and tuning on the
+car), `ml-data` (from a drive to a labelled dataset in the model farm in `tools/`) and `watcloud`
+(SLURM jobs and GPUs on the cluster).
