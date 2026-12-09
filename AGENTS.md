@@ -16,6 +16,13 @@ It runs in two places:
 
 Everything runs in Docker through `./watod`, a wrapper around `docker compose`.
 
+## First time on this machine
+
+Read `agents/local-access.md` if it exists: what this person can reach. If it doesn't, offer to run
+`agents/workflows/setup.md` before starting (it takes a few questions). If they decline, write
+`agents/local-access.md` with only "Setup declined <date>", don't ask again, and carry on. Skip this in
+CI, as a sub-agent, or when nobody can answer. Never ask for passwords, private keys or tokens.
+
 ## Where the repo is right now
 
 Steps 1-3 of the infrastructure migration are done (merged from `big_infra_update`): one
@@ -46,7 +53,8 @@ They only ever run inside the dev container (rule 11). If `/.dockerenv` does not
 the host: give the human the commands to run in the container, or ask before using `docker exec`.
 
 1. Ask before running anything that starts, builds, stops or pushes infrastructure:
-   `./watod up|build|down`, `docker compose`, `docker push`, `git push`.
+   `./watod up|build|down`, `docker compose`, `docker push`, `git push`. The human's own
+   `agents/local.md` can give standing permission for some of these (see below).
 2. Never run hardware commands (`nvpmodel`, `jetson_clocks`, `taskset`, anything touching `/dev`).
    Write them down for a human to run.
 3. No topic names, gains, thresholds or file paths as C++/Python defaults that differ between sim
@@ -71,6 +79,14 @@ the host: give the human the commands to run in the container, or ask before usi
 15. Work ported from another branch keeps its original author as the git author; the human porting
     it is added as `Co-authored-by`. No exception for anyone, unless `gh` shows the person asking
     is an owner or admin of the repo (`agents/workflows/update-legacy-branch.md`).
+16. Never push to `main`, never use a plain `--force` push, and never work around a refused
+    command or a declined prompt. Ask before a recursive delete or deleting a remote branch.
+    See `agents/workflows/git.md`.
+
+**Standing permissions.** If `agents/local.md` exists, read it before your first command. It is a
+git-ignored file where the human lists what you may do on their machine without asking again
+(template: `agents/local.example.md`). It can lift the asking in rules 1 and 16 and nothing else;
+only the human writes it, never an agent. Details: `agents/rules.md`, "Standing permissions".
 
 ## Index
 
@@ -78,10 +94,13 @@ Read `agents/architecture.md` first for anything non-trivial. Then pick what fit
 
 | File | Read it when |
 | --- | --- |
+| `agents/workflows/setup.md` | Someone sets up the repo, or access, SSH or credentials are missing |
 | `agents/architecture.md` | You need the layout, packages, topics, TF tree or launch files |
 | `agents/rules.md` | You want the reason behind a hard rule, or the full list |
 | `agents/workflows/build-and-test.md` | You need to build, run or test something |
 | `agents/workflows/build.md` | You build images: which machine, which command, keeping rebuilds fast |
+| `agents/workflows/git.md` | You branch, commit, push, squash or rebase (no interactive git), or need to delete something |
+| `agents/pipelines/CONTEXT.md` | You run a staged job you can resume: car session, PR review, raceline, legacy branch, new controller or planner, VESC tuning, dataset, WATcloud job |
 | `agents/workflows/add-a-node.md` | You are adding a node or a package |
 | `agents/workflows/add-controller.md` | You are adding or swapping a controller, or need the planner/controller interface |
 | `agents/workflows/add-local-planner.md` | You are adding or porting a local planner |
@@ -96,13 +115,15 @@ Read `agents/architecture.md` first for anything non-trivial. Then pick what fit
 | `agents/workflows/raceline.md` | You make or fix a raceline, or need more margin from the track edges |
 | `agents/workflows/ml-data.md` | You work on datasets, annotation or perception model training (`tools/`) |
 | `agents/workflows/just-execute.md` | The user invokes `just-execute`: get initial plan approval once, then execute uninterrupted |
+| `agents/workflows/watcloud.md` | You use the WATcloud cluster: access, free GPUs, jobs, storage |
 | `agents/roles/reviewer.md` | You are asked to review a change or a PR |
 | `agents/roles/infra.md` | You are touching `watod`, Dockerfiles, compose files or CI |
 
 Tool-specific helpers wrap these same files and add nothing new:
 
-- Claude Code: `CLAUDE.md` imports this file. Skills live in `.claude/skills/`, permissions in
-  `.claude/settings.json`.
+- Claude Code: `CLAUDE.md` imports this file, `agents/local-access.md` and `agents/local.md`.
+  Skills live in `.claude/skills/`, shared permissions in `.claude/settings.json`, personal ones in the
+  git-ignored `.claude/settings.local.json` (example: `.claude/settings.local.example.json`).
 - Codex and most other agents read this file directly.
 
 ## Quick reference
@@ -115,7 +136,7 @@ cp watod-config.sh watod-config.local.sh   # personal settings: ACTIVE_MODULES, 
 ./watod up                                 # start ACTIVE_MODULES + infrastructure
 ./watod test [module] [pkg...]             # colcon test in the module's test image
 ./watod contract                           # check the running stack against the /hal contract
-./watod tools                              # clone/update tools/ (raceline generator, model framework)
+./watod tools                              # clone/update tools/ (raceline generator, model farm, asd-dev)
 ./watod -t action_bringup_dev              # shell into a dev container (module listed as "action:dev")
 
 # inside a dev container only (workspace: /ws)

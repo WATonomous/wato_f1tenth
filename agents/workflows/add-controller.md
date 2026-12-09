@@ -3,6 +3,7 @@
 Controllers and local planners are swappable: you write the algorithm, and a fixed interface plus
 a template handle the wiring. This file covers how selection works and how to add a controller.
 For a local planner, read "How selection works" here, then `add-local-planner.md`.
+Adding one, stage by stage with a check after each: `agents/pipelines/add-algorithm/`.
 
 ## How selection works
 

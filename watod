@@ -66,7 +66,7 @@ Commands
                               Pair / reconnect a Bluetooth PS4 or PS5 pad (runs on the host)
   blackbox [list|<file>]      Read the car's black box: the last seconds before a power cut
   tools [sync|status]         Clone or update the tool repos in tools/ (raceline generator,
-                              model framework) to their latest main/master
+                              model farm, WATcloud sessions) to the latest of their branch
   down                        Stop ACTIVE_MODULES containers + infrastructure
   down <service>              Stop only the specified service(s)
   down all                    Stop all watod containers (all modules/profiles)
@@ -77,6 +77,7 @@ Commands
   bag <ros2-bag-args>...      Run ros2 bag commands (record/play/info/etc)
                               Runs in ./bags directory with auto-mounting
   contract [checker-args]     Check the running stack against the /hal topic contract
+  teleop                      Drive with the keyboard (TELEOP=keyboard), in this terminal
 
 Examples
   watod up                              # docker compose up
@@ -103,6 +104,7 @@ Examples
   watod bag play my_bag                 # play bag from ./bags directory
   watod bag info my_bag                 # show bag info
   watod contract                        # PASS/FAIL per /hal topic on the running stack
+  watod teleop                          # keyboard teleop (TELEOP=keyboard), also over SSH on the car
   watod -s                              # setup dev env (extracts all module headers)
   watod -s world_modeling               # setup dev env with specific module only
 
@@ -315,6 +317,10 @@ while [[ $# -gt 0 ]]; do
       shift
       CONTRACT_ARGS=( "$@" )
       break ;;
+    teleop)
+      RUN_TELEOP=1
+      shift
+      break ;;
     down)
       RUN_DOWN=1
       shift
@@ -480,6 +486,10 @@ for choice in "CONTROLLER action/action_bringup/launch/controllers .launch.yaml"
     exit 1
   fi
 done
+if [[ "$TELEOP" != "gamepad" && "$TELEOP" != "keyboard" ]]; then
+  echo "Error: TELEOP=\"$TELEOP\". Choose one of: gamepad keyboard" >&2
+  exit 1
+fi
 # REALSENSE_ALIGN also picks the bag preset (car_data records only aligned depth), so a typo must
 # not leave the driver unaligned while the preset still expects aligned depth
 if [[ "$REALSENSE_ALIGN" != "auto" && "$REALSENSE_ALIGN" != "true" && "$REALSENSE_ALIGN" != "false" ]]; then
@@ -540,6 +550,14 @@ fi
 if [[ -n ${RUN_CONTRACT:-} ]]; then
   export COMPOSE_PROJECT_NAME PLATFORM IMU LOCALIZATION MAPPING REALSENSE CONTROLLER LOCAL_PLANNER
   "$MONO_DIR/watod_scripts/watod-contract.sh" "${CONTRACT_ARGS[@]}"
+  exit $?
+fi
+
+# ──────────────────────────── Run Teleop ─────────────────────────────
+
+if [[ -n ${RUN_TELEOP:-} ]]; then
+  export COMPOSE_PROJECT_NAME TELEOP
+  "$MONO_DIR/watod_scripts/watod-teleop.sh"
   exit $?
 fi
 

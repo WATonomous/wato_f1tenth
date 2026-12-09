@@ -5,13 +5,15 @@ description: Read, back up, change or test the VESC motor controller's settings 
 
 # VESC firmware settings
 
-This skill wraps the shared, tool-agnostic workflow. It adds no rules of its own.
+This skill wraps the shared, tool-agnostic pipeline. It adds no rules of its own.
 
 1. Read `AGENTS.md` (hard rules) if it is not already in context.
-2. Read `agents/workflows/remote-car.md`, then `agents/workflows/vesc-firmware.md`, and follow them.
-3. Check access with `ssh -o BatchMode=yes -o ConnectTimeout=5 <host> true`. If it fails, ask the
+2. To change or test motor settings: read `agents/pipelines/CONTEXT.md`, then
+   `agents/pipelines/vesc-tune/CONTEXT.md`. `ls runs/vesc-tune/`: resume today's run, or start a
+   new one. Do the first stage that has not passed, reading only its contract and its Inputs.
+3. To build VESC Tool, read settings without changing them, or answer a question: read
+   `agents/workflows/remote-car.md`, then `agents/workflows/vesc-firmware.md`, and follow them.
+4. Check access with `ssh -o BatchMode=yes -o ConnectTimeout=5 <host> true`. If it fails, ask the
    human about their SSH key or connection. Never ask for the car's password.
-4. The stack must be down while VESC Tool holds the port: ask before `./watod down`.
-5. Run `save_configs` before any write, and dry-run every `changes.json` first.
-6. Ask before every script that moves the motor, saying whether it is off-ground or on the floor,
-   and wait for the human's "go". One change per test.
+5. Every script opens the VESC's port (rule 2): run one only after the human's go for that run,
+   and say first whether it moves the motor, off the ground or on the floor.
