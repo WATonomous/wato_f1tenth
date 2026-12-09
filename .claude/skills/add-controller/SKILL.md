@@ -5,15 +5,13 @@ description: Add a swappable controller to the F1TENTH action module (selected w
 
 # Add a controller
 
-This skill wraps the shared, tool-agnostic workflow. It adds no rules of its own.
+This skill wraps the shared, tool-agnostic pipeline. It adds no rules of its own.
 
 1. Read `AGENTS.md` (hard rules) if it is not already in context.
-2. Read `agents/workflows/add-controller.md` and follow its checklist step by step.
-3. Ask the human, if not given: the controller's name, C++ or Python, and whether it needs
-   inputs beyond the interface (the scan, for example).
+2. Read `agents/pipelines/CONTEXT.md`, then `agents/pipelines/add-algorithm/CONTEXT.md`. The kind
+   is a controller: its reference is `agents/workflows/add-controller.md`.
+3. `ls runs/add-algorithm/`: resume the controller's run, or start a new one. Do the first stage
+   that has not passed, reading only its contract and its Inputs.
 4. Start from `agents/templates/controller/`; don't write the wiring from scratch. If the human
    already has the algorithm, move it into `compute()` and leave the node alone.
-5. Build only the new package, inside the dev container, never on the host
-   (`agents/workflows/build-and-test.md`). Ask before any `./watod` or `docker` command.
-6. Hand back: the files you created, the `CONTROLLER` name, the parameters with their YAML
-   location, and what still needs a sim or car run.
+5. For a question about the interface or selection (not a new controller), read the workflow instead.

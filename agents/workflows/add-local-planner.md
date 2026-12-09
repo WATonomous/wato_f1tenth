@@ -3,6 +3,7 @@
 A local planner turns the global raceline, the pose and the scan into the path the controller
 follows right now: around an opponent, or away from an obstacle. Read "How selection works" in
 `add-controller.md` first; this file covers the planner's side.
+Adding one, stage by stage with a check after each: `agents/pipelines/add-algorithm/`.
 
 ## Local planner interface
 

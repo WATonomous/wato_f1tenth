@@ -4,6 +4,8 @@ WATcloud is the shared SLURM cluster we use for GPU work (auto-labelling, traini
 from your laptop over SSH, one command at a time. Official docs (read them before trying anything
 not covered here): <https://cloud.watonomous.ca/docs/compute-cluster/slurm>, `/user-manual`,
 `/quotas`, `/ssh` next to it, and <https://cloud.watonomous.ca/machines>.
+Running one job or session, from a look at what is free to nothing left running:
+`agents/pipelines/watcloud-job/`.
 
 Lines marked *(checked)* were run on 2026-12-01. The rest comes from the docs and is untested here.
 

@@ -53,7 +53,8 @@ They only ever run inside the dev container (rule 11). If `/.dockerenv` does not
 the host: give the human the commands to run in the container, or ask before using `docker exec`.
 
 1. Ask before running anything that starts, builds, stops or pushes infrastructure:
-   `./watod up|build|down`, `docker compose`, `docker push`, `git push`.
+   `./watod up|build|down`, `docker compose`, `docker push`, `git push`. The human's own
+   `agents/local.md` can give standing permission for some of these (see below).
 2. Never run hardware commands (`nvpmodel`, `jetson_clocks`, `taskset`, anything touching `/dev`).
    Write them down for a human to run.
 3. No topic names, gains, thresholds or file paths as C++/Python defaults that differ between sim
@@ -78,6 +79,14 @@ the host: give the human the commands to run in the container, or ask before usi
 15. Work ported from another branch keeps its original author as the git author; the human porting
     it is added as `Co-authored-by`. No exception for anyone, unless `gh` shows the person asking
     is an owner or admin of the repo (`agents/workflows/update-legacy-branch.md`).
+16. Never push to `main`, never use a plain `--force` push, and never work around a refused
+    command or a declined prompt. Ask before a recursive delete or deleting a remote branch.
+    See `agents/workflows/git.md`.
+
+**Standing permissions.** If `agents/local.md` exists, read it before your first command. It is a
+git-ignored file where the human lists what you may do on their machine without asking again
+(template: `agents/local.example.md`). It can lift the asking in rules 1 and 16 and nothing else;
+only the human writes it, never an agent. Details: `agents/rules.md`, "Standing permissions".
 
 ## Index
 
@@ -90,6 +99,8 @@ Read `agents/architecture.md` first for anything non-trivial. Then pick what fit
 | `agents/rules.md` | You want the reason behind a hard rule, or the full list |
 | `agents/workflows/build-and-test.md` | You need to build, run or test something |
 | `agents/workflows/build.md` | You build images: which machine, which command, keeping rebuilds fast |
+| `agents/workflows/git.md` | You branch, commit, push, squash or rebase (no interactive git), or need to delete something |
+| `agents/pipelines/CONTEXT.md` | You run a staged job you can resume: car session, PR review, raceline, legacy branch, new controller or planner, VESC tuning, dataset, WATcloud job |
 | `agents/workflows/add-a-node.md` | You are adding a node or a package |
 | `agents/workflows/add-controller.md` | You are adding or swapping a controller, or need the planner/controller interface |
 | `agents/workflows/add-local-planner.md` | You are adding or porting a local planner |
@@ -109,8 +120,9 @@ Read `agents/architecture.md` first for anything non-trivial. Then pick what fit
 
 Tool-specific helpers wrap these same files and add nothing new:
 
-- Claude Code: `CLAUDE.md` imports this file. Skills live in `.claude/skills/`, permissions in
-  `.claude/settings.json`.
+- Claude Code: `CLAUDE.md` imports this file, `agents/local-access.md` and `agents/local.md`.
+  Skills live in `.claude/skills/`, shared permissions in `.claude/settings.json`, personal ones in the
+  git-ignored `.claude/settings.local.json` (example: `.claude/settings.local.example.json`).
 - Codex and most other agents read this file directly.
 
 ## Quick reference

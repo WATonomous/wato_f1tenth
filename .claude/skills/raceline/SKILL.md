@@ -5,16 +5,12 @@ description: Make, regenerate or fix a track's racelines (both driving direction
 
 # Make or fix a raceline
 
-This skill wraps the shared, tool-agnostic workflow. It adds no rules of its own.
+This skill wraps the shared, tool-agnostic pipeline. It adds no rules of its own.
 
 1. Read `AGENTS.md` (hard rules) if it is not already in context.
-2. Read `agents/workflows/raceline.md` and follow it.
-3. Run `./watod tools status`; if the generator is missing or behind, `./watod tools`.
-4. Make sure the conda env exists, creating it yourself if not:
-   `conda env list | grep -q '^wato_raceline ' || tools/wato_f1tenth_raceline_generator/setup_env.sh`
-   (run it in the background; it downloads packages). Then read the generator's own `AGENTS.md`.
-5. Run `python make_raceline.py <track>` in the generator (in the background; it takes minutes). If it
-   exits with code 2, the person must draw the edges in `track_editor.py`; never draw or invent them.
-6. Show the person the reports (`outputs/<name>/report_*.png`) before `--export`, and remind them to
-   check the raceline in Foxglove before the car drives it.
-7. Commit generator changes in its own repo; commit only the exported `race_tracks` files here.
+2. Read `agents/pipelines/CONTEXT.md`, then `agents/pipelines/raceline/CONTEXT.md`.
+3. `ls runs/raceline/`: resume the track's run, or start a new one. Do the first stage that has not
+   passed, reading only its contract and its Inputs.
+4. For a question that is not a run (the car profile, the margin, measuring grip), read
+   `agents/workflows/raceline.md` instead.
+5. Never draw or invent track edges, and show the human the reports before exporting.

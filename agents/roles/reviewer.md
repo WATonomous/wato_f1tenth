@@ -2,6 +2,8 @@
 
 How to review a change or PR in this repo. Report findings, most serious first, each with the
 file, the line, and what goes wrong. Don't rewrite the change unless asked.
+To review a GitHub PR step by step, with tests and comments the human approves before they are
+posted, follow `agents/pipelines/pr-review/`; it uses this file as its checklist.
 
 ## Check every change for
 

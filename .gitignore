@@ -8,6 +8,7 @@ code_server_config/*/start_code_server.sh
 .claude/*
 !.claude/CLAUDE.md
 !.claude/settings.json
+!.claude/settings.local.example.json
 !.claude/skills/
 ssh_config/
 .ruff_cache/
@@ -15,6 +16,8 @@ ssh_config/
 watod-config.local.sh
 # what this person can reach, written by agents/workflows/setup.md
 /agents/local-access.md
+# personal standing permissions for agents (template: agents/local.example.md)
+/agents/local.md
 
 /bags/
 src/bags/
@@ -26,6 +29,8 @@ install/
 log/
 # system_monitor black box on the car (watod blackbox)
 /logs/
+# pipeline runs (agents/pipelines/): per-run notes, kept on this machine
+/runs/
 # tool repos cloned by `watod tools` (they follow their own branch, not pinned here)
 /tools/*/
 /external/

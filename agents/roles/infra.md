@@ -47,7 +47,8 @@ git merge template/main
 ```
 
 Expect conflicts in the files listed above. Keep the f1tenth departures, and keep
-`!.claude/settings.json` and `!.claude/skills/` in `.gitignore` (the template ignores `.claude/*`).
+`!.claude/settings.json`, `!.claude/settings.local.example.json` and `!.claude/skills/` in
+`.gitignore` (the template ignores `.claude/*`).
 
 ## Platform detection (step 3)
 
@@ -75,6 +76,16 @@ Keep detection in one function in `watod`, and allow `PLATFORM` / `GPU` override
 ## Agent docs
 
 - `AGENTS.md` stays under 200 lines and only indexes; details go in `agents/`.
-- `CLAUDE.md` only imports `AGENTS.md`. `.claude/skills/*` point to `agents/workflows/*` and add
-  no rules of their own.
+- `CLAUDE.md` only imports `AGENTS.md` and the human's git-ignored `agents/local.md` (a missing
+  import is skipped). `.claude/skills/*` point to `agents/workflows/*` or `agents/pipelines/*` and
+  add no rules of their own.
+- `agents/pipelines/<name>/` holds a repeatable job as numbered stage contracts (how, and how to
+  change one: `agents/pipelines/CONTEXT.md`). Runs write to the git-ignored `runs/`, which
+  `.dockerignore` also keeps out of build contexts.
+- `.claude/settings.json` is shared, and in Claude Code a `deny` or `ask` rule beats any personal
+  `allow`. So `deny` holds only what nobody may do (hardware, `sudo`, plain force push), `ask`
+  holds what must prompt every person every time (table in `workflows/git.md`), and commands a
+  human may allow for themselves (rule 1) are left out of both. Personal allow rules go in
+  `.claude/settings.local.json`; keep `.claude/settings.local.example.json` in step with
+  `agents/local.example.md`. Never add `agents/local.md` or `settings.local.json` to git.
 - When infra changes what a doc says (commands, paths, module names), update the doc in the same change.
