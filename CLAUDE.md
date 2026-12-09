@@ -4,8 +4,14 @@ All agent instructions live in `AGENTS.md`, so every tool shares one source. Rea
 
 @AGENTS.md
 
-Skills in `.claude/skills/` wrap the shared workflows: `add-a-node`, `add-controller`,
+What this person can reach, if set up (git-ignored, written by `repo-setup`):
+
+@agents/local-access.md
+
+Skills in `.claude/skills/` wrap the shared workflows: `repo-setup` (first-time access and SSH
+setup), `add-a-node`, `add-controller`,
 `add-local-planner`, `port-to-jazzy`, `update-legacy-branch`, `car-bringup`, `car-ssh` (run
 commands on the Jetson over SSH from this machine), `vesc-firmware` (VESC Tool, motor
-settings and tuning on the car), `raceline` (the raceline generator in `tools/`)
-and `ml-data` (annotation and training with the model framework in `tools/`).
+settings and tuning on the car), `raceline` (the raceline generator in `tools/`),
+`ml-data` (annotation and training with the model farm in `tools/`) and `watcloud` (SLURM jobs and
+GPUs on the cluster).

@@ -16,6 +16,13 @@ It runs in two places:
 
 Everything runs in Docker through `./watod`, a wrapper around `docker compose`.
 
+## First time on this machine
+
+Read `agents/local-access.md` if it exists: what this person can reach. If it doesn't, offer to run
+`agents/workflows/setup.md` before starting (it takes a few questions). If they decline, write
+`agents/local-access.md` with only "Setup declined <date>", don't ask again, and carry on. Skip this in
+CI, as a sub-agent, or when nobody can answer. Never ask for passwords, private keys or tokens.
+
 ## Where the repo is right now
 
 Steps 1-3 of the infrastructure migration are done (merged from `big_infra_update`): one
@@ -78,6 +85,7 @@ Read `agents/architecture.md` first for anything non-trivial. Then pick what fit
 
 | File | Read it when |
 | --- | --- |
+| `agents/workflows/setup.md` | Someone sets up the repo, or access, SSH or credentials are missing |
 | `agents/architecture.md` | You need the layout, packages, topics, TF tree or launch files |
 | `agents/rules.md` | You want the reason behind a hard rule, or the full list |
 | `agents/workflows/build-and-test.md` | You need to build, run or test something |
@@ -95,6 +103,7 @@ Read `agents/architecture.md` first for anything non-trivial. Then pick what fit
 | `agents/workflows/debug-mppi.md` | You are working on MPPI or the opponent predictor |
 | `agents/workflows/raceline.md` | You make or fix a raceline, or need more margin from the track edges |
 | `agents/workflows/ml-data.md` | You work on datasets, annotation or perception model training (`tools/`) |
+| `agents/workflows/watcloud.md` | You use the WATcloud cluster: access, free GPUs, jobs, storage |
 | `agents/roles/reviewer.md` | You are asked to review a change or a PR |
 | `agents/roles/infra.md` | You are touching `watod`, Dockerfiles, compose files or CI |
 
@@ -114,7 +123,7 @@ cp watod-config.sh watod-config.local.sh   # personal settings: ACTIVE_MODULES, 
 ./watod up                                 # start ACTIVE_MODULES + infrastructure
 ./watod test [module] [pkg...]             # colcon test in the module's test image
 ./watod contract                           # check the running stack against the /hal contract
-./watod tools                              # clone/update tools/ (raceline generator, model framework)
+./watod tools                              # clone/update tools/ (raceline generator, model farm, asd-dev)
 ./watod -t action_bringup_dev              # shell into a dev container (module listed as "action:dev")
 
 # inside a dev container only (workspace: /ws)
