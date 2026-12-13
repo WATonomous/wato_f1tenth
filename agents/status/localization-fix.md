@@ -1,6 +1,6 @@
 # Status: the `localization-fix` branch
 
-Where the car work on this branch stands, so the next agent can carry on. Last updated 2026-12-09.
+Where the car work on this branch stands, so the next agent can carry on. Last updated 2026-12-13.
 Trust git, the YAML and the bags over this file; update it when you change what it says.
 
 ## What the branch has (and `main` doesn't)
@@ -24,11 +24,26 @@ Trust git, the YAML and the bags over this file; update it when you change what 
 | `recording_20261130_210652` | mu 0.475 | gate 4.0, `k_h` 0.95, `k_e` 0.7 | clean lap; CTE median 0.16 / p95 0.50 / max 0.91 m |
 | `recording_20261201_191028` | mu 0.475 | same | ran 1.4-1.6 m wide at the last corner into the wall (see below) |
 | `recording_20261201_194712` | mu 0.475 | gate 6.0, `k_h` 1.05, `k_e` 1.0 | clean lap 24.10 s (standing start), peak 9.79 m/s; CTE 0.12 / 0.34 / 0.49 m, no weave |
-| `recording_20261201_195103` | mu 0.50 | same | clean lap 24.26 s, peak 8.85 m/s; CTE 0.12 / 0.51 / 0.69 m |
+| `recording_20261201_195103` | mu 0.50 | same | lap 24.26 s, peak 8.85 m/s; CTE 0.12 / 0.51 / 0.69 m. **Not clean:** hit the wall at the last corner (t 20.3 s, 61 m/s^2 on the IMU, same spot as 195817) |
 | `recording_20261201_195817` | mu 0.50 | + grip 5.0 | 0.84 m wide at the last corner, brushed the wall (a bag lay on the track); then a power cut, bag never closed |
 
 The raceline plans 18.5-18.8 s a lap; every lap so far is a single standing-start lap. A flying lap
-is still missing. Apex speeds match the plan, and no sliding has been seen up to mu 0.50.
+is still missing. Apex speeds match the plan; mu 0.475 is the fastest line driven without a hit.
+
+**Bags for modelling the car** (scanned 2026-12-13; the 1 December bags have both packs in, 3.822 kg,
+the earlier ones one pack, 3.455 kg):
+
+| Want | Bag |
+| --- | --- |
+| Clean laps | `20261121_194250` (35 s of autonomy, the longest), `20261130_210652`, `20261201_194712` |
+| Full stop from ~9 m/s | `20261113_215308` (9.6 -> 0), `20261121_192403` (t 62 s, 9.0 -> 0.2) |
+| Pose flips ~200 deg under braking, with a hit | `20261121_193033` (t 34.5 s), `20261121_201454` (t 9.8 s) |
+| Hits at the last corner | `20261113_215802` (t 34 s), `20261201_191028`, `_195103`, `_195817` |
+| Raw scans with intensities, dim floor returns 4-5 m ahead | `20261121_192403`, `20261130_210652` |
+
+19 bags from 10-13 November were deleted on 2026-11-21 to free space, with no copy: `20261111_184623`,
+`_190159`, `20261112_191244`, `20261113_204858`, `_210025`, `_211155` and the crash laps of 11 November
+among them. YAML comments still cite them.
 
 ## Open problems
 
@@ -50,6 +65,23 @@ Neither is solved. `forward_mask` was tried before and flipped the pose (`locali
 | Launch rules (`launch_blend_speed` 1.5, `high_steer_launch_accel` 1.5): also fire at the hairpin exit (apex 1.1-1.3 m/s) | 0.9 s |
 | Motor lag 0.4 s; VESC taper from 8.66 m/s (`l_max_erpm` 50000) | ~0.03 s today |
 
+**The car used to corner faster** (2026-12-13, same map and direction, per-corner comparison):
+
+| | 5 Nov (`20261105_193240`, 5 m/s cap, no limiter) | 21 Nov (`_194250`, mu 0.45) | 1 Dec (`_194712`, mu 0.475) |
+| --- | --- | --- | --- |
+| Hairpin: slowest / planned | 2.05 / 2.08 m/s | 1.21 / 1.26 | 1.06 / 1.12 |
+| Corner at (-1, 17): slowest | 2.63 m/s | 2.42 | 2.14 |
+| Sustained lateral accel (0.3 s, gyro), best corner | 4.8 m/s^2 | 5.6 | 3.9 |
+| Accel while the command is 0.5+ m/s ahead: median / while turning | (capped) | 3.2 / 2.9 m/s^2 | 2.1 / 1.0 |
+| Full lap | 99 % of a lap in 28.8 s | 22.10 s | 23.22 s |
+
+- **Limiter:** the launch and corner rules came in with `988d3c2` (27 Nov); exits got slower from then on.
+- **Raceline:** the hairpin is planned at R 0.45 m and 1.1 m/s now, R 0.83 m and 2.1 m/s on 5 Nov. Re-solves at
+  one grip give anything from R 0.45 to 0.94: solver luck. `max_steer_rad` 0.36-0.52 makes no difference;
+  `mue` 0.55 gave 17.72 s and R 0.94, but 0.209 m of clearance (under the margin). Pick by hairpin shape too.
+- **Grip:** 5.6 m/s^2 (5.2 on the accelerometer) is mu 0.53-0.57 reached in the hairpin (one pack, 3.455 kg).
+  Whether the tyres were already slipping there isn't checked; the pull and circle tests settle it.
+
 Hypotheses, in order: (H1) `speed_lookahead_s` 0.4 -> 0.25 -> 0.15; (H2) `min_corner_accel`
 0.5 -> 1.5-2.0, or compute the derating from the measured yaw rate (code, `vesc_ackermann`
 `speed_limiter.cpp`); (H3) apply the launch rules only from a standstill; (H4) `max_accel` 4.0 with
@@ -69,7 +101,14 @@ the 10 m/s raceline at every hand-over); sim Stanley runs at 20 Hz against Frene
 camera. Only the drive pack is measured (`/hal/battery`, black box); the Jetson pack cut out twice on
 2026-12-01, after about an hour on (about 25-27 Wh of electronics, as in November). The INA226 path
 (`JETSON_BATTERY=true`) has no hardware yet. Swap or charge the Jetson pack before builds and long
-recordings. The raceline car profile still says `mass_kg: 3.74`; the car is heavier now.
+recordings. A full pack measured 12.62 V on a multimeter (2026-12-13), while the VESC reads 12.8-12.9 V
+on fresh packs, so it probably reads ~2 % high and `/hal/battery` overstates the charge. Not corrected:
+it needs both readings at the same moment, on a full and a low pack.
+
+**6. Weight.** Measured 2026-12-13: 3.455 kg with one pack, 3.822 kg with both (0.367 kg a pack). With one
+pack the centre of gravity is about central; the second moves it left and lower (not measured: it shifts
+by 9.6 % of the pack's own offset). The raceline profiles now say 3.822; the exported tracks were
+solved at 3.74.
 
 ## cuVSLAM recordings (`REALSENSE_MODE=vslam`, preset `car_vslam`)
 
@@ -78,14 +117,14 @@ three dropped); level 1 fixed it. 2026-12-03 bags, all closed: `double_loop_test
 `recording_20261203_202422` (2.4 GB, 59.8 Hz), `multi_loop_closure` (8.1 GB, 59.5 Hz) and the 25 s
 test `vslam_zstd1_test_20261203`. About 1.1 GB per minute of recording.
 
-## Car state (last checked 2026-12-04)
+## Car state (last checked 2026-12-13)
 
-- Checkout `~/muhtasim_wato_f1tenth` at `b032e2b`: run `git pull` for the merge.
+- Checkout `~/muhtasim_wato_f1tenth` at `415fa65`; `interfacing` and `infrastructure` images built from it.
 - `watod-config.local.sh` holds the Stanley setup (`interfacing world_modeling action:dev`,
   `CONTROLLER=stanley`, `TRACK=e7_fifth_v3-mu050`, `CLAUDE_CODE=false`); the vslam version is
   saved as `~/watod-config.local.sh.vslam_20261203`.
-- The `infrastructure:local` image was rebuilt from another checkout (`cuVSLAM` branch). Rebuild
-  ours before the next run. The action dev container is gone: after `./watod up`, build in it with
+- Not started since the merge: check the gamepad first (its topic is now `/hal/drive/teleop`). The action
+  dev container is gone: after `./watod up`, build in it with
   `colcon build --packages-up-to stanley_controller frenet_planner pure_pursuit race_tracks mppi_cpp action_bringup --cmake-args -DCMAKE_BUILD_TYPE=Release`
   (`action_bringup` needs `mppi_cpp` installed).
 
@@ -101,6 +140,7 @@ test `vslam_zstd1_test_20261203`. About 1.1 GB per minute of recording.
 
 ## Before this branch goes to `main`
 
+- `~/vesc_configs/latest` and `backups` on the car are empty: save the VESC settings again.
 - Remove `just-execute` (`.claude/skills/just-execute`, `agents/workflows/just-execute.md`, its
   `AGENTS.md` and `CLAUDE.md` lines): the branch owner asked for it.
 - Decide whether the friction tracks go in; drop `config/car/stanley_controller.yaml.old` and `.old2`.

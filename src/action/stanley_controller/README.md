@@ -166,7 +166,7 @@ Values to go back to. Restore a file with `git checkout <commit> -- <file>`; `TR
 | `braking_gate_min_speed` (`localize.yaml`) | 6.0 | same |
 | `grip_accel_limit` / `min_corner_accel` / `max_accel` / `max_decel` (`vesc.yaml`) | 4.5 / 0.5 / 3.3 / 4.0 | same |
 | Commit | `7ebcff4` | `7ebcff4` |
-| Result | clean lap 24.10 s, peak 9.79 m/s, CTE p95 0.34 m (bag 20261201_194712) | clean lap 24.26 s, peak 8.85 m/s, CTE p95 0.51 m (bag 20261201_195103) |
+| Result | clean lap 24.10 s, peak 9.79 m/s, CTE p95 0.34 m (bag 20261201_194712) | lap 24.26 s, peak 8.85 m/s, CTE p95 0.51 m, but it hit the wall at the last corner (bag 20261201_195103) |
 
 Tried on mu 0.50 and undone: `grip_accel_limit` 5.0 (2026-12-01, bag 20261201_195817). One run, 0.84 m wide at the
 last corner and a brush with the wall, with a bag lying on the track there, so it says little about 5.0.
