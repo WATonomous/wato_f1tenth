@@ -8,7 +8,7 @@ Trust git, the YAML and the bags over this file; update it when you change what 
 - **Localization:** `ackermann_ekf` is the odom source (`/hal/ekf_odom`, owns `odom -> base_link`);
   the particle filter reads `/hal/filter_scan` and has a braking gate (`localize.yaml`
   `braking_gate_*`: `skip` mode, from 6.0 m/s). The YAML comments hold the history of every value.
-- **Stanley** at 10 m/s, `k_h` 0.85, `k_e` 0.85 (with the new servo gain), `speed_lookahead_s` 0.4; follows `/local_planner/path`
+- **Stanley** at 10 m/s, `k_h` 0.70, `k_e` 0.67 (with the new servo gain; 0.85 / 0.85 was unstable at speed), `speed_lookahead_s` 0.4; follows `/local_planner/path`
   while `/local_planner/active` is true (`2eb1dc2`). Reference setups to revert to:
   `src/action/stanley_controller/README.md`, "Reference setups".
 - **Frenet local planner** (`LOCAL_PLANNER=frenet`, teammates' work) and the costmap.
@@ -50,6 +50,10 @@ the earlier ones one pack, 3.455 kg):
 19 bags from 10-13 November were deleted on 2026-11-21 to free space, with no copy: `20261111_184623`,
 `_190159`, `20261112_191244`, `20261113_204858`, `_210025`, `_211155` and the crash laps of 11 November
 among them. YAML comments still cite them.
+
+`20261213_204641` (mu 0.475, loosened limiter, new servo gain, `z_short` 0.005, `k_h`/`k_e` 0.85): fastest so far, 22.79 s
+standing start (24.24 on 30 November from the same point), 21.98 s flying, 4.0 s off the raceline (was 5.9), accel while
+turning 2.45 m/s^2 (was 1.0). Not clean: the steering oscillated lock to lock braking into corners A and C, 45 m/s^2 hit at s 86.
 
 ## Open problems
 

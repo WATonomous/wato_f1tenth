@@ -33,13 +33,15 @@
     #        understeers / turns too late -> raise.   whips wheel too hard -> lower.
     # k_h: 0.95   # until 2026-12-01
     # k_h: 1.05   # 2026-12-01, with the old servo gain: 0.70 at the wheels
-    k_h: 0.85     # 2026-12-13, with the corrected servo gain: 21 % more than before at the wheels. Passes heading
-                  # jumps straight to the steering: first one to undo (0.70 = the same steering as before)
+    # k_h: 0.85   # 2026-12-13, one lap: unstable above 5 m/s. Braking into two corners the steering swung lock to lock
+    #   (yaw +-3.6 rad/s, steer -> yaw lag 0.14 s) and the car hit the left side at s 86 m (bag 20261213_204641)
+    k_h: 0.70     # 2026-12-13, with the corrected servo gain: the same steering as 1.05 before it, which never weaved
     # k_e : cross-track gain - how hard it pulls back onto the line.
     #        drifts off and stays off -> raise.   weaves on straights -> lower.
     # k_e: 0.7    # until 2026-12-01: held the R 1.27 m corner 0.46 m outside the line (bags 20261130_210652, 20261201_191028)
     # k_e: 1.0    # 2026-12-01, with the old servo gain: 0.67 at the wheels, no weave at 10 m/s
-    k_e: 0.85     # 2026-12-13, with the corrected servo gain: 27 % more than before at the wheels (0.67 = as before)
+    # k_e: 0.85   # 2026-12-13, with k_h 0.85: see there
+    k_e: 0.67     # 2026-12-13, with the corrected servo gain: the same as 1.0 before it
     # k_soft : low-speed softener in the CTE term.
     #        twitchy at crawl / just after arming -> raise (->1.0).
     #        leave at 0.5 unless you see that specific symptom.
