@@ -153,7 +153,7 @@ colcon build --packages-up-to stanley_controller wato_test && colcon test --pack
 All rows but the last two were driven with the old servo gain (-0.5635 in `vesc.yaml`), where the wheels turned 0.67 of
 the angle asked for: multiply their `k_h` and `k_e` by 0.67 to compare. The last two (2026-12-13) have the corrected
 gain (-0.84): 0.85 / 0.85 swung lock to lock under braking from 9 m/s and hit the side; 0.70 / 0.67 is the old
-1.05 / 1.0 converted, not driven yet.
+1.05 / 1.0 converted, and was stable braking from 9.7 m/s.
 
 At 9 m/s the car brakes hard into the e7 bottom-hallway corner, the nose dives, the lidar reads the
 floor 3-4 m ahead and the particle filter falls 1.7-2.9 m behind, so Stanley turns in late and hits

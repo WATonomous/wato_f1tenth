@@ -55,6 +55,10 @@ among them. YAML comments still cite them.
 standing start (24.24 on 30 November from the same point), 21.98 s flying, 4.0 s off the raceline (was 5.9), accel while
 turning 2.45 m/s^2 (was 1.0). Not clean: the steering oscillated lock to lock braking into corners A and C, 45 m/s^2 hit at s 86.
 
+`20261213_205234` (`k_h` 0.70, `k_e` 0.67, rest the same): stable. Braking from 9.7 m/s into corner A peaked at 0.61 rad/s
+yaw and 0.06 rad steer (3.51 and 0.35 with 0.85 / 0.85); no impact (max 18 m/s^2). Two pieces, not a full lap: s 107 -> 70
+(stopped with R1 on the back straight), then s 80 -> 108 from standstill. Corner C has only been braked into from 5.5 m/s.
+
 ## Open problems
 
 **1. The last corner (s 100-108 m, just before the start/finish).** Braking into it from 5.6-5.8 m/s:
