@@ -57,7 +57,11 @@ turning 2.45 m/s^2 (was 1.0). Not clean: the steering oscillated lock to lock br
 
 `20261213_205234` (`k_h` 0.70, `k_e` 0.67, rest the same): stable. Braking from 9.7 m/s into corner A peaked at 0.61 rad/s
 yaw and 0.06 rad steer (3.51 and 0.35 with 0.85 / 0.85); no impact (max 18 m/s^2). Two pieces, not a full lap: s 107 -> 70
-(stopped with R1 on the back straight), then s 80 -> 108 from standstill. Corner C has only been braked into from 5.5 m/s.
+(someone in the way on the back straight), then s 80 -> 108 from standstill.
+
+`20261213_210059` (same settings): **clean full lap**, one lap only. 22.95 s standing start (22.79 with the unstable gains,
+24.24 on 30 November). Braked from 9.75 m/s into corner C with under 0.5 rad/s yaw; no impact (max 17 m/s^2); CTE
+0.21 / 0.56 / 0.78 m. 4.0 s off the raceline, 2.5 s of it braking early. The wheel follows the command 0.12 s late under braking.
 
 ## Open problems
 
