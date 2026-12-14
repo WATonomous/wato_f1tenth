@@ -114,6 +114,16 @@ recordings. A full pack measured 12.62 V on a multimeter (2026-12-13), while the
 on fresh packs, so it probably reads ~2 % high and `/hal/battery` overstates the charge. Not corrected:
 it needs both readings at the same moment, on a full and a low pack.
 
+Jetson pack by multimeter, 2026-12-13 (VESC off, Jetson idle plus image and colcon builds, stack not running):
+
+| Time on | Pack | Per cell |
+| --- | --- | --- |
+| 0 (full charge) | 12.62 V | 4.21 V |
+| 1 h 15 min | 11.68 V | 3.89 V (about 63 % on `vesc_battery`'s LiPo curve, if read at rest) |
+
+It did not cut out in that time. The November cut-outs came at 11.6-12.0 V on the VESC, about 11.35-11.75 V real if it
+reads 2 % high, so 11.7 V on the multimeter is the point to swap. The empty voltage is still not measured.
+
 **6. Weight.** Measured 2026-12-13: 3.455 kg with one pack, 3.822 kg with both (0.367 kg a pack). With one
 pack the centre of gravity is about central; the second moves it left and lower (not measured: it shifts
 by 9.6 % of the pack's own offset). The raceline profiles now say 3.822; the exported tracks were
