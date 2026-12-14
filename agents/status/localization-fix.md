@@ -68,7 +68,15 @@ early now costs 1.4 s. The last corner is the limit: it arrived at 6.8 m/s (5.7-
 right (0.15 m before), lidar 0.35 m from the wall. Don't go below 0.25 until that corner is fixed. The scan fits the map
 poorly around the start line (0.3-0.6, elsewhere above 0.9), so the pose is up to 0.8 m off along the track there.
 
-Next raceline: `TRACK=e7_fifth_v3-refined-mu044` (generator `refine_raceline.py`), not driven yet. A closed-loop simulation with
+**`20261213_214138`: hit the wall at the first corner, 30 m into the first run on `-refined-mu044`. Cause: the braking gate.**
+It was on from t 30.21 to 31.55 s (9.8 -> 4.5 m/s); with no scan the pose drifted 0.45 m sideways (the car was 0.5 m right of
+the line and thought 0.05) and the car hit at 31.58 s. Not the raceline: the gate is the same on every track. Replayed on 6 laps
+(`z_short` 0.005): gate off loses the pose on most laps. Using only the side beams while braking (beyond +-45 deg, heading noise
+0.01 rad) never lost it in 36 runs and cut the worst sideways error on this lap from 0.35 to 0.23 m. Beyond +-60 deg lost 1 of 36.
+Not finished, not in the code: more runs first, then a new `braking_gate_mode` in `particle_filter.py`. **Don't drive at
+10 m/s before that.** Car not checked after the hit.
+
+Raceline `TRACK=e7_fifth_v3-refined-mu044` (generator `refine_raceline.py`): no corner driven yet. A closed-loop simulation with
 Stanley and the measured lags gives 20.3 s against 20.8 s for `-mu0475` (21.27 s driven). Watch the third corner: 3.1 m/s, was 2.2.
 
 ## Open problems
