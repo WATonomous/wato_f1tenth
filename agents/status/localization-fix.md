@@ -123,6 +123,7 @@ Jetson pack by multimeter, 2026-12-13 (VESC off, Jetson idle plus image and colc
 
 It did not cut out in that time. The November cut-outs came at 11.6-12.0 V on the VESC, about 11.35-11.75 V real if it
 reads 2 % high, so 11.7 V on the multimeter is the point to swap. The empty voltage is still not measured.
+Fresh packs fitted 2026-12-13 about 19:50, both 12.58 V (4.19 V a cell): the start point for the next run.
 
 **6. Weight.** Measured 2026-12-13: 3.455 kg with one pack, 3.822 kg with both (0.367 kg a pack). With one
 pack the centre of gravity is about central; the second moves it left and lower (not measured: it shifts
