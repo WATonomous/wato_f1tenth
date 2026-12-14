@@ -68,6 +68,9 @@ early now costs 1.4 s. The last corner is the limit: it arrived at 6.8 m/s (5.7-
 right (0.15 m before), lidar 0.35 m from the wall. Don't go below 0.25 until that corner is fixed. The scan fits the map
 poorly around the start line (0.3-0.6, elsewhere above 0.9), so the pose is up to 0.8 m off along the track there.
 
+Next raceline: `TRACK=e7_fifth_v3-refined-mu044` (generator `refine_raceline.py`), not driven yet. A closed-loop simulation with
+Stanley and the measured lags gives 20.3 s against 20.8 s for `-mu0475` (21.27 s driven). Watch the third corner: 3.1 m/s, was 2.2.
+
 ## Open problems
 
 **1. The last corner (s 100-108 m, just before the start/finish).** Braking into it from 5.6-5.8 m/s:
