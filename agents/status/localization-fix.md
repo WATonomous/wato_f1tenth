@@ -15,7 +15,11 @@ Trust git, the YAML and the bags over this file; update it when you change what 
 - **Tracks:** `e7_fifth_v3` with real corner widths, and friction variants `-mu035` to `-mu050`.
 - **Limiter** loosened 2026-12-13, not driven yet: `launch_blend_speed` 0.8, `grip_accel_limit` 5.2, `min_corner_accel` 2.0
   (were 1.5 / 4.5 / 0.5).
-- **Steering calibration** 2026-12-13, not driven yet: servo gain -0.5635 -> -0.84, full lock 0.35 rad.
+- **Steering calibration** 2026-12-13: servo gain -0.5635 -> -0.84, full lock 0.35 rad. Manual lap (bag
+  `20261213_201054`): got/asked 1.03 below 1.5 m/s, 0.98 at 2 m/s, 0.75 at 3 m/s (tyre slip). Not driven by Stanley yet.
+- **Particle filter** `z_short` 0.02 -> 0.005 (`a9bad71`): the old value preferred poses with more free space ahead, so
+  the pose slid back along the hallway while parked and flipped 180 deg (same bag, t 34-41 s; the braking gate was off).
+  Found by replaying the filter offline on 4 laps. It does not fix the last-corner swing (up to 26 deg on `195103`).
 - **RealSense vslam mode:** zstd level 1 on infra1/2 (`b032e2b`), so both record at 60 Hz.
 - `main` was merged in on 2026-12-09 (`134369f`). No PR yet.
 
