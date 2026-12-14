@@ -8,12 +8,14 @@ Trust git, the YAML and the bags over this file; update it when you change what 
 - **Localization:** `ackermann_ekf` is the odom source (`/hal/ekf_odom`, owns `odom -> base_link`);
   the particle filter reads `/hal/filter_scan` and has a braking gate (`localize.yaml`
   `braking_gate_*`: `skip` mode, from 6.0 m/s). The YAML comments hold the history of every value.
-- **Stanley** at 10 m/s, `k_h` 1.05, `k_e` 1.0, `speed_lookahead_s` 0.4; follows `/local_planner/path`
+- **Stanley** at 10 m/s, `k_h` 0.85, `k_e` 0.85 (with the new servo gain), `speed_lookahead_s` 0.4; follows `/local_planner/path`
   while `/local_planner/active` is true (`2eb1dc2`). Reference setups to revert to:
   `src/action/stanley_controller/README.md`, "Reference setups".
 - **Frenet local planner** (`LOCAL_PLANNER=frenet`, teammates' work) and the costmap.
 - **Tracks:** `e7_fifth_v3` with real corner widths, and friction variants `-mu035` to `-mu050`.
-- **Limiter:** `vesc.yaml` `grip_accel_limit` 4.5 (5.0 was tried once and undone, `9b5145d`).
+- **Limiter** loosened 2026-12-13, not driven yet: `launch_blend_speed` 0.8, `grip_accel_limit` 5.2, `min_corner_accel` 2.0
+  (were 1.5 / 4.5 / 0.5).
+- **Steering calibration** 2026-12-13, not driven yet: servo gain -0.5635 -> -0.84, full lock 0.35 rad.
 - **RealSense vslam mode:** zstd level 1 on infra1/2 (`b032e2b`), so both record at 60 Hz.
 - `main` was merged in on 2026-12-09 (`134369f`). No PR yet.
 
@@ -81,6 +83,13 @@ Neither is solved. `forward_mask` was tried before and flipped the pose (`locali
   `mue` 0.55 gave 17.72 s and R 0.94, but 0.209 m of clearance (under the margin). Pick by hairpin shape too.
 - **Grip:** 5.6 m/s^2 (5.2 on the accelerometer) is mu 0.53-0.57 reached in the hairpin (one pack, 3.455 kg).
   Whether the tyres were already slipping there isn't checked; the pull and circle tests settle it.
+
+**Steering gave 0.67 of the angle asked for** (gyro against command, steady turns at walking speed): the servo gain was
+wrong, so full lock is 0.35 rad and the tightest turn R 0.9 m, not 0.52 rad and 0.58 m. At 10 m/s runs tyre slip takes a
+further share: got/asked 0.63 at 2 m/s, 0.42 at 4, 0.35 at 6 (old gain). Gain, limits and controller gains were rescaled
+together. Still to do: Stanley has no curvature feedforward, so it needs error to hold a corner; add
+`atan(L*k) + K_us*v^2*k` with `K_us` fitted from a 10 m/s bag with the new gain (about 0.003-0.007 rad per m/s^2 so far).
+The raceline hairpin (R 0.45 m) is tighter than the car can turn.
 
 Hypotheses, in order: (H1) `speed_lookahead_s` 0.4 -> 0.25 -> 0.15; (H2) `min_corner_accel`
 0.5 -> 1.5-2.0, or compute the derating from the measured yaw rate (code, `vesc_ackermann`

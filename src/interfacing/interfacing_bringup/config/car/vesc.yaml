@@ -6,7 +6,12 @@
     speed_to_erpm_offset: 0.0
 
     # servo value (0 to 1) =  steering_angle_to_servo_gain * steering angle (radians) + steering_angle_to_servo_offset
-    steering_angle_to_servo_gain: -0.5635
+    # Measured 2026-12-13 (gyro and wheel speed, steady turns at 0.4-1.5 m/s, four gamepad bags of 1-3 December): with
+    # -0.5635 the wheels turned 0.67 of the angle asked for, 0.35 rad at full lock instead of 0.52. Changing this
+    # rescales every steering gain and limit: stanley, pure_pursuit and frenet_planner in action_bringup
+    # config/car, joypad.yaml here. To go back, undo them together.
+    # steering_angle_to_servo_gain: -0.5635   # until 2026-12-13
+    steering_angle_to_servo_gain: -0.84
     # steering_angle_to_servo_offset: 0.476   # until 2026-11-13
     # The car pulled right: across three bags (516 near-straight samples, gyro vs commanded steering) the
     # wheels sat ~0.27 deg right of the command at every speed (-0.0047 rad), so the centre moves
@@ -30,8 +35,9 @@
     speed_max: 46200.0
     position_min: 0.0
     position_max: 0.0
-    servo_min: 0.15
-    servo_max: 0.85
+    # the travel used so far (full lock was 0.176 / 0.764); was 0.15 / 0.85, never reached
+    servo_min: 0.17
+    servo_max: 0.77
 
 ackermann_to_vesc_node:
   ros__parameters:

@@ -214,6 +214,7 @@ launch:
       output: screen
       param:
         - from: "$(find-pkg-share teleop_utils)/config/joypad_config.yaml"
+        - from: "$(var config_dir)/joypad.yaml"
 
   # Foxglove teleop panel: /cmd_vel -> /hal/drive/keyboard (separate from TELEOP=keyboard)
   - node:

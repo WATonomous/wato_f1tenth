@@ -40,7 +40,7 @@ everything off. The Foxglove Drive tab shows every toggle; so does `ros2 topic e
 | **R1** | Autonomy dead man on/off. On (with X off): the controller may drive |
 | **R2** | Throttle (trigger travel through the curve below) |
 | **L2** | Brake: subtracts from the throttle; in reverse, cancels it |
-| **Left stick X** | Steering: stick x `steering_gain` (0.5236 rad = 30 degrees at full lock) |
+| **Left stick X** | Steering: stick x `steering_gain` (full lock: 0.35 rad on the car, 0.5236 in sim) |
 | **O** (circle) | Reverse on/off. On: throttle past `reverse_throttle_threshold` (20%) reverses at `reverse_speed` (0.75 m/s) |
 | **Square** | Pit limit on/off: forward speed capped at 1 m/s |
 | Triangle, L1, PS | Unused |
@@ -165,7 +165,7 @@ on L1): **reverse on the wrong button means the YAML was ignored.**
 | Key | Value | Meaning |
 | --- | --- | --- |
 | `max_speed` | 10.0 | m/s at full throttle |
-| `steering_gain` | 0.5236 | rad at full stick |
+| `steering_gain` | 0.35 car, 0.5236 sim | rad at full stick; per platform in `interfacing_bringup/config/<platform>/joypad.yaml` |
 | `max_steering_rate` | 3.2 | rad/s, sent as `steering_angle_velocity` |
 | `reverse_speed` | 0.75 | m/s while reversing (keep >= 0.5) |
 | `reverse_throttle_threshold` | 0.2 | trigger travel that counts as pressed in reverse |

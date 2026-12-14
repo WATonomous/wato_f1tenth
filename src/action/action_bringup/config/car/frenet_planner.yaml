@@ -70,7 +70,7 @@ planner_node:
     steering_command_timeout_s: 0.06
     odom_timeout_s: 0.25
     wheelbase_m: 0.33
-    max_steering_angle_rad: 0.52
+    max_steering_angle_rad: 0.35  # real full lock (0.52 until 2026-12-13, with the old servo gain in vesc.yaml)
     use_steering_start_curvature: true
     profiling_enabled: true
     profiling_log_every_n_cycles: 20

@@ -11,8 +11,9 @@
     control_rate_hz: 50.0
     speed_limit_active: true
     speed_limit: 3.0
-    max_steering_angle: 0.52
-    kp_gain: 0.165 #change this if the not enough steering in hair pins or tight corners 0.13
+    max_steering_angle: 0.35  # real full lock (0.52 until 2026-12-13, with the old servo gain in vesc.yaml)
+    # kp_gain: 0.165   # until 2026-12-13, with the old servo gain (vesc.yaml); 0.11 is the same steering at the wheels
+    kp_gain: 0.11 #change this if the not enough steering in hair pins or tight corners 0.13
     max_lookahead: 3.15 #increase this if there is more lots of ossilation at high speed
     min_lookahead: 0.5 # decrease this if the car is very slugish on low speed corners
     lookahead_ratio: 4.5 #this is he speed at which the car will have max look ahead distance
