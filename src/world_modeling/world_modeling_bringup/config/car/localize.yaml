@@ -26,7 +26,12 @@ particle_filter:
     publish_odom: 1
     # sensor model constants
     # z_short: 0.01
-    z_short: 0.02           # a small step only: 0.10 (2026-11-11) also muted the cues that pull a lagging pose forward
+    # z_short: 0.02         # 2026-11-12 to 2026-12-13. The table adds 2 * z_short * (d - r) / d per range bin, so 0.02 scores a
+    #   reading much shorter than expected (0.040) above a correct one (0.030 at sigma_hit 10): with something in
+    #   front of the car the pose slid 2 m back along the hallway while parked, then flipped 180 deg at the next
+    #   corner (bag 20261213_201054)
+    z_short: 0.005          # replaying 4 laps offline, 16 runs each: never lost from 0.002 to 0.008, heading error
+                            #   ~30 % smaller. 0.02 lost that lap every time, 0.001 in 4 of 6
     z_max: 0.07
     z_rand: 0.12
     # z_hit: 0.75
