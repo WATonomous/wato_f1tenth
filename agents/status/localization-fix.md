@@ -8,7 +8,7 @@ Trust git, the YAML and the bags over this file; update it when you change what 
 - **Localization:** `ackermann_ekf` is the odom source (`/hal/ekf_odom`, owns `odom -> base_link`);
   the particle filter reads `/hal/filter_scan` and has a braking gate (`localize.yaml`
   `braking_gate_*`: `skip` mode, from 6.0 m/s). The YAML comments hold the history of every value.
-- **Stanley** at 10 m/s, `k_h` 0.70, `k_e` 0.67 (with the new servo gain; 0.85 / 0.85 was unstable at speed), `speed_lookahead_s` 0.25 (0.4 until 2026-12-13; 0.25 not driven yet); follows `/local_planner/path`
+- **Stanley** at 10 m/s, `k_h` 0.70, `k_e` 0.67 (with the new servo gain; 0.85 / 0.85 was unstable at speed), `speed_lookahead_s` 0.25 (0.4 until 2026-12-13); follows `/local_planner/path`
   while `/local_planner/active` is true (`2eb1dc2`). Reference setups to revert to:
   `src/action/stanley_controller/README.md`, "Reference setups".
 - **Frenet local planner** (`LOCAL_PLANNER=frenet`, teammates' work) and the costmap.
@@ -62,6 +62,11 @@ yaw and 0.06 rad steer (3.51 and 0.35 with 0.85 / 0.85); no impact (max 18 m/s^2
 `20261213_210059` (same settings): **clean full lap**, one lap only. 22.95 s standing start (22.79 with the unstable gains,
 24.24 on 30 November). Braked from 9.75 m/s into corner C with under 0.5 rad/s yaw; no impact (max 17 m/s^2); CTE
 0.21 / 0.56 / 0.78 m. 4.0 s off the raceline, 2.5 s of it braking early. The wheel follows the command 0.12 s late under braking.
+
+`20261213_210623` (`speed_lookahead_s` 0.25): **fastest so far, no impact**: 21.27 s flying, 21.99 s standing, 1.1 laps. Braking
+early now costs 1.4 s. The last corner is the limit: it arrived at 6.8 m/s (5.7-6.4 before) and ran about 0.6 m wide to the
+right (0.15 m before), lidar 0.35 m from the wall. Don't go below 0.25 until that corner is fixed. The scan fits the map
+poorly around the start line (0.3-0.6, elsewhere above 0.9), so the pose is up to 0.8 m off along the track there.
 
 ## Open problems
 
