@@ -51,7 +51,7 @@ the earlier ones one pack, 3.455 kg):
 `_190159`, `20261112_191244`, `20261113_204858`, `_210025`, `_211155` and the crash laps of 11 November
 among them. YAML comments still cite them.
 
-`20261213_204641` (mu 0.475, loosened limiter, new servo gain, `z_short` 0.005, `k_h`/`k_e` 0.85): fastest so far, 22.79 s
+`20261213_204641` (folder ends in `_FISHTAIL_hit`; mu 0.475, loosened limiter, new servo gain, `z_short` 0.005, `k_h`/`k_e` 0.85): fastest so far, 22.79 s
 standing start (24.24 on 30 November from the same point), 21.98 s flying, 4.0 s off the raceline (was 5.9), accel while
 turning 2.45 m/s^2 (was 1.0). Not clean: the steering oscillated lock to lock braking into corners A and C, 45 m/s^2 hit at s 86.
 
@@ -68,7 +68,7 @@ early now costs 1.4 s. The last corner is the limit: it arrived at 6.8 m/s (5.7-
 right (0.15 m before), lidar 0.35 m from the wall. Don't go below 0.25 until that corner is fixed. The scan fits the map
 poorly around the start line (0.3-0.6, elsewhere above 0.9), so the pose is up to 0.8 m off along the track there.
 
-**`20261213_214138`: hit the wall at the first corner, 30 m into the first run on `-refined-mu044`. Cause: the braking gate.**
+**`20261213_214138` (folder ends in `_BRAKING_CRASH`): hit the wall at the first corner, 30 m into the first run on `-refined-mu044`. Cause: the braking gate.**
 It was on from t 30.21 to 31.55 s (9.8 -> 4.5 m/s); with no scan the pose drifted 0.45 m sideways (the car was 0.5 m right of
 the line and thought 0.05) and the car hit at 31.58 s. Not the raceline: the gate is the same on every track. Replayed on 6 laps
 (`z_short` 0.005): gate off loses the pose on most laps. Using only the side beams while braking (beyond +-45 deg, heading noise
