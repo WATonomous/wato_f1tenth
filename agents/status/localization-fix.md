@@ -8,7 +8,7 @@ Trust git, the YAML and the bags over this file; update it when you change what 
 - **Localization:** `ackermann_ekf` is the odom source (`/hal/ekf_odom`, owns `odom -> base_link`);
   the particle filter reads `/hal/filter_scan` and has a braking gate (`localize.yaml`
   `braking_gate_*`: `skip` mode, from 6.0 m/s). The YAML comments hold the history of every value.
-- **Stanley** at 10 m/s, `k_h` 0.70, `k_e` 0.67 (with the new servo gain; 0.85 / 0.85 was unstable at speed), `speed_lookahead_s` 0.4; follows `/local_planner/path`
+- **Stanley** at 10 m/s, `k_h` 0.70, `k_e` 0.67 (with the new servo gain; 0.85 / 0.85 was unstable at speed), `speed_lookahead_s` 0.25 (0.4 until 2026-12-13; 0.25 not driven yet); follows `/local_planner/path`
   while `/local_planner/active` is true (`2eb1dc2`). Reference setups to revert to:
   `src/action/stanley_controller/README.md`, "Reference setups".
 - **Frenet local planner** (`LOCAL_PLANNER=frenet`, teammates' work) and the costmap.

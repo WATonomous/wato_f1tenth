@@ -22,7 +22,9 @@
     # lag under hard braking at the e7 bottom-hallway corner. If they don't fix it, drop back to 5.0.
     # speed_limit: 5.0   # 2026-11-11 to 2026-11-12
     speed_limit: 10.0
-    speed_lookahead_s: 0.4       # s: command the slowest path speed within this much driving ahead (0 = closest waypoint)
+    # s: command the slowest path speed within this much driving ahead (0 = closest waypoint)
+    # speed_lookahead_s: 0.4     # until 2026-12-13: braked early, 2.5 s a lap lost. The wheel lags the command by 0.12 s
+    speed_lookahead_s: 0.25
 
     # ---- steering physics ----
     max_steering_angle: 0.35   # rad (~20 deg): real full lock (0.52 until 2026-12-13, with the old servo gain in vesc.yaml)
