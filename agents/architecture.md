@@ -43,7 +43,7 @@ Bringup launch files read environment variables written to `modules/.env` by `wa
 | `CONTROLLER` | `pure_pursuit` (default), `stanley`, `mppi`, `none` | controller in `action`: `action_bringup/launch/controllers/<name>.launch.yaml` |
 | `LOCAL_PLANNER` | `none` (default), `frenet` | local planner in `action`: `action_bringup/launch/local_planners/<name>.launch.yaml`; any value but `none` also starts the costmap |
 | `TELEOP` | `gamepad` (default), `keyboard` | `/joy` source for `joypad_node` in `interfacing`: `joy_node`, or `keyboard_joy_node` started with `./watod teleop` |
-| `TRACK` | `wato_office` (car default), `autodrive` (sim default), `e7_fifth_v3`, `e7_fifth_v3-fixed` (racelines for 2.5 m/s^2 braking: last resort, with `max_decel` 2.5), `e7_fifth_big` | map and raceline: `race_tracks/tracks/<name>/` |
+| `TRACK` | `wato_office` (car default), `autodrive` (sim default), `e7_fifth_v3`, `e7_fifth_v3-mu0475`, `e7_fifth_v3-mu0475-hairpin` (the car's track on the E7 hallway loop), `e7_fifth_big` | map and raceline: `race_tracks/tracks/<name>/` |
 | `DIRECTION` | empty (default), `ccw`, `cw` | which way round: `raceline_<dir>.csv` (and `raceline_mppi_<dir>.csv`); empty = the track's `raceline.csv` |
 | `REALSENSE` | `false` (default), `true` | RealSense driver in `interfacing`; IMU on `/camera/camera/imu` |
 | `IMU` | `auto` (default), `realsense`, `vesc`, `none` | source of `/hal/imu` (auto: RealSense on the car with `REALSENSE=true`, AutoDRIVE in sim) |
