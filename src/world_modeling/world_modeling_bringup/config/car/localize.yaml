@@ -45,11 +45,13 @@ particle_filter:
     motion_dispersion_theta: 0.25
     # lidar mount: how far the lidar is turned left of where the car drives (deg, left positive). The filter
     #   ignores the base_link -> laser transform, so this is the only place it is corrected.
-    laser_yaw_offset_deg: 0.0   # the sim team (car-visit.md, section 5) and 11 replayed laps both put it near
+    # laser_yaw_offset_deg: 0.0   # until 2026-12-15 (the "before" laps: 20261213_210059, _210623)
+    laser_yaw_offset_deg: 1.5   # the sim team (car-visit.md, section 5) and 11 replayed laps both put it near
     #   +1.5 deg since December (+0.7-1.2 in November). Uncorrected, every braking-gate skip drifts the pose
     #   sideways (2.6 % of the distance) and Stanley runs ~0.2 m right of the line above 7 m/s. Replayed on 28
     #   braking events, 1.5 halves the drift (median 0.20 -> 0.11 m; the 20261213_214138 crash 0.37 -> 0.15 m).
-    #   Set it to 1.5 after the "before" recordings and the mount check.
+    #   Wall test 2026-12-14 (car's side against a wall, both sides): 0.9 deg against the tyre line; the car travels ~0.6 deg
+    #   right of that, so 1.5 against the direction of travel. The mount is solid, left as it is.
     # sensor model variant, variant 2 good for rmgpu, 3 doesn't work for rmgpu
     rangelib_variant: 2
 
