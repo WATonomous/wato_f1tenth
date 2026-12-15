@@ -159,18 +159,22 @@ gain (-0.84): 0.85 / 0.85 swung lock to lock under braking from 9 m/s and hit th
 At 9 m/s the car brakes hard into the e7 bottom-hallway corner, the nose dives, the lidar reads the
 floor 3-4 m ahead and the particle filter falls 1.7-2.9 m behind, so Stanley turns in late and hits
 the wall (2026-11-10 and 11). The car was capped at 5 m/s for a day; it is back at 10 to test the EKF
-and particle filter fixes (`localization-fix`). If those don't hold, cap it at 5 again, or use the
-last resort: `max_decel` 2.5 in `vesc.yaml` with `TRACK=e7_fifth_v3-fixed`.
+and particle filter fixes (`localization-fix`). If those don't hold, cap it at 5 again, or as a last
+resort brake more gently (`max_decel` 2.5 in `vesc.yaml`, with a raceline planned for it).
 
 ### Reference setups (E7 fifth floor, CCW)
 
-Values to go back to, all with the old servo gain: restore `vesc.yaml` and `config/car/stanley_controller.yaml`
+**Current setup** (servo gain -0.84, commit `220c327`, 2026-12-15): `k_h` 0.70, `k_e` 0.67, `speed_limit` 10.0,
+`speed_lookahead_s` 0.25, particle filter `laser_yaw_offset_deg` 1.5, `TRACK=e7_fifth_v3-mu0475` (20.95 s laps) or
+`e7_fifth_v3-mu0475-hairpin` (20.60 s lap). No hits; line offset above 7 m/s 0.07 m.
+
+Older values to go back to, all with the old servo gain: restore `vesc.yaml` and `config/car/stanley_controller.yaml`
 together, never one alone. Restore a file with `git checkout <commit> -- <file>`; `TRACK` is set in the car's
 `watod-config.local.sh`.
 
-| | mu 0.475 reference | mu 0.50 reference |
+| | mu 0.475 reference | mu 0.50 reference (track since removed) |
 | --- | --- | --- |
-| `TRACK` | `e7_fifth_v3-mu0475` | `e7_fifth_v3-mu050` |
+| `TRACK` | `e7_fifth_v3-mu0475` | `e7_fifth_v3-mu050` (in the git history) |
 | Stanley `k_h` / `k_e` / `speed_limit` / `speed_lookahead_s` | 1.05 / 1.0 / 10.0 / 0.4 | same |
 | `braking_gate_min_speed` (`localize.yaml`) | 6.0 | same |
 | `grip_accel_limit` / `min_corner_accel` / `max_accel` / `max_decel` (`vesc.yaml`) | 4.5 / 0.5 / 3.3 / 4.0 | same |

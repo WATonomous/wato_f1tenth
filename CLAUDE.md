@@ -19,5 +19,4 @@ machine). The rest run the staged pipelines in `agents/pipelines/`: `car-session
 on the car), `review-pr`, `raceline` (the raceline generator in `tools/`), `update-legacy-branch`,
 `add-controller` and `add-local-planner`, `vesc-firmware` (VESC motor settings and tuning on the
 car), `ml-data` (from a drive to a labelled dataset in the model farm in `tools/`) and `watcloud`
-(SLURM jobs and GPUs on the cluster). `just-execute` approves the initial plan once, then executes
-without explanations or confirmation dialogs.
+(SLURM jobs and GPUs on the cluster).

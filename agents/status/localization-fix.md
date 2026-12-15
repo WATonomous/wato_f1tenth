@@ -12,7 +12,8 @@ Trust git, the YAML and the bags over this file; update it when you change what 
   while `/local_planner/active` is true (`2eb1dc2`). Reference setups to revert to:
   `src/action/stanley_controller/README.md`, "Reference setups".
 - **Frenet local planner** (`LOCAL_PLANNER=frenet`, teammates' work) and the costmap.
-- **Tracks:** `e7_fifth_v3` with real corner widths, and friction variants `-mu035` to `-mu050`.
+- **Tracks:** `e7_fifth_v3` with real corner widths, `-mu0475` and `-mu0475-hairpin` (the car's). The other friction
+  variants (`-mu035` to `-mu050`, `-fixed`, `-refined-mu044`) were removed before the merge; they are in the history.
 - **Limiter** loosened 2026-12-13, not driven yet: `launch_blend_speed` 0.8, `grip_accel_limit` 5.2, `min_corner_accel` 2.0
   (were 1.5 / 4.5 / 0.5).
 - **Steering calibration** 2026-12-13: servo gain -0.5635 -> -0.84, full lock 0.35 rad. Manual lap (bag
@@ -218,7 +219,5 @@ test `vslam_zstd1_test_20261203`. About 1.1 GB per minute of recording.
 ## Before this branch goes to `main`
 
 - `~/vesc_configs/latest` and `backups` on the car are empty: save the VESC settings again.
-- Remove `just-execute` (`.claude/skills/just-execute`, `agents/workflows/just-execute.md`, its
-  `AGENTS.md` and `CLAUDE.md` lines): the branch owner asked for it.
-- Decide whether the friction tracks go in; drop `config/car/stanley_controller.yaml.old` and `.old2`.
+- Done 2026-12-15: `just-execute` removed; experiment tracks and `stanley_controller.yaml.old`/`.old2` removed.
 - Run `./watod test action action_bringup` and `./watod test interfacing` after the merge.
