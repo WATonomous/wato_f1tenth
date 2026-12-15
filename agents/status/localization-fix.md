@@ -89,6 +89,9 @@ the "before" recordings) fixes it. Replayed on 28 braking events (11 laps, 12 ru
 | no gate | 60/336 | | 0.55 m |
 
 Plan: skip + offset 1.5 first (one change, what the sim team asked for); `side_beams` is in the code as a fallback.
+**On the car 2026-12-15 (`4b6381e`, offset 1.5, skip, `e7_fifth_v3-mu0475`, gains as 13 December):** `recording_20261215_020227` two flying laps
+**20.95 / 20.96 s** (best so far; 21.27 before), no impact. Median offset from the line above 7 m/s 0.07 m right (0.23 / 0.17 m right on
+`210623` / `210059`); every 10 m stretch moved 0.1-0.2 m left. A 3 m/s lap first (`..._015844_STANLEY_3ms`) was centred, no weaving.
 Replay scripts and data: `runs/pf-replay-2026-12-13/` (git-ignored).
 Not finished, not in the code: more runs first, then a new `braking_gate_mode` in `particle_filter.py`. **Don't drive at
 10 m/s before that.** Car not checked after the hit.
