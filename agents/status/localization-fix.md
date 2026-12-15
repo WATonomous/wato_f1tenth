@@ -77,7 +77,8 @@ the line and thought 0.05) and the car hit at 31.58 s. Not the raceline: the gat
 **Lidar angle (2026-12-14).** The sim team found the lidar points ~1.5 deg left of where the car drives (`car-visit.md`,
 section 5). Checked on 11 laps (scan-matched heading vs direction of travel on straights): +1.4 to +1.7 deg on the
 December laps, +0.7 to +1.2 in November (the mount moved in late November). Uncorrected, a skip drifts 2.6 % of the
-distance sideways and Stanley sits ~0.2 m right of the line at speed. `laser_yaw_offset_deg` (`localize.yaml`, 0 until
+distance sideways and Stanley sits ~0.2 m right of the line at speed. On the car (2026-12-14) the mount is solid but the lidar sits visibly turned on it by
+~0.5-1.5 deg (one side closer to the camera mount), probably uneven screws; left as is. `laser_yaw_offset_deg` (`localize.yaml`, 0 until
 the "before" recordings) fixes it. Replayed on 28 braking events (11 laps, 12 runs each):
 
 | Setup | Lost | Sideways while braking: median / p95 / worst | `214138` crash |
