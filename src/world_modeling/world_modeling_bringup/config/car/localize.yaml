@@ -43,6 +43,13 @@ particle_filter:
     motion_dispersion_x: 0.03   # per update: follows odometry more closely along a corridor (slower to recover if lost)
     motion_dispersion_y: 0.025
     motion_dispersion_theta: 0.25
+    # lidar mount: how far the lidar is turned left of where the car drives (deg, left positive). The filter
+    #   ignores the base_link -> laser transform, so this is the only place it is corrected.
+    laser_yaw_offset_deg: 0.0   # the sim team (car-visit.md, section 5) and 11 replayed laps both put it near
+    #   +1.5 deg since December (+0.7-1.2 in November). Uncorrected, every braking-gate skip drifts the pose
+    #   sideways (2.6 % of the distance) and Stanley runs ~0.2 m right of the line above 7 m/s. Replayed on 28
+    #   braking events, 1.5 halves the drift (median 0.20 -> 0.11 m; the 20261213_214138 crash 0.37 -> 0.15 m).
+    #   Set it to 1.5 after the "before" recordings and the mount check.
     # sensor model variant, variant 2 good for rmgpu, 3 doesn't work for rmgpu
     rangelib_variant: 2
 
@@ -55,6 +62,9 @@ particle_filter:
     # braking_gate_mode: 'forward_mask'   # +-75 deg (2026-11-13, bag 20261113_211155): the pose flipped 180 deg
     #   within 0.2 s of the gate turning on. Masked beams are set to max range ("no wall"), and with over half
     #   the scan saying "open ahead" the particles facing back down the hallway won.
+    # side_beams (2026-12-14, not driven): drop the beams within +-braking_gate_forward_deg and keep updating
+    #   with the rest. Replayed with laser_yaw_offset_deg 1.5 at +-60 deg: worst drift 0.22 m over all 28 events
+    #   (skip 0.35 m), but heading error p95 9 deg (skip 5). Kept as a fallback; try skip + the offset first.
     braking_gate_mode: 'skip'       # no scan update while braking; particles follow the EKF. No lag and heading
                                     # within 1-2 deg; ~0.5 m sideways drift over a 15 m stop (bag 20261113_210025)
     # braking_gate_decel: 2.0

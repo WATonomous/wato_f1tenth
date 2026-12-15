@@ -1,6 +1,6 @@
 # Status: the `localization-fix` branch
 
-Where the car work on this branch stands, so the next agent can carry on. Last updated 2026-12-13.
+Where the car work on this branch stands, so the next agent can carry on. Last updated 2026-12-14.
 Trust git, the YAML and the bags over this file; update it when you change what it says.
 
 ## What the branch has (and `main` doesn't)
@@ -73,6 +73,22 @@ It was on from t 30.21 to 31.55 s (9.8 -> 4.5 m/s); with no scan the pose drifte
 the line and thought 0.05) and the car hit at 31.58 s. Not the raceline: the gate is the same on every track. Replayed on 6 laps
 (`z_short` 0.005): gate off loses the pose on most laps. Using only the side beams while braking (beyond +-45 deg, heading noise
 0.01 rad) never lost it in 36 runs and cut the worst sideways error on this lap from 0.35 to 0.23 m. Beyond +-60 deg lost 1 of 36.
+
+**Lidar angle (2026-12-14).** The sim team found the lidar points ~1.5 deg left of where the car drives (`car-visit.md`,
+section 5). Checked on 11 laps (scan-matched heading vs direction of travel on straights): +1.4 to +1.7 deg on the
+December laps, +0.7 to +1.2 in November (the mount moved in late November). Uncorrected, a skip drifts 2.6 % of the
+distance sideways and Stanley sits ~0.2 m right of the line at speed. `laser_yaw_offset_deg` (`localize.yaml`, 0 until
+the "before" recordings) fixes it. Replayed on 28 braking events (11 laps, 12 runs each):
+
+| Setup | Lost | Sideways while braking: median / p95 / worst | `214138` crash |
+| --- | --- | --- | --- |
+| skip, offset 0 (on the car) | 0/336 | 0.20 / 0.37 / 0.38 m | 0.37 m |
+| skip, offset 1.5 | 0/336 | 0.11 / 0.33 / 0.35 m (December laps: worst 0.19) | 0.15 m |
+| `side_beams` +-60 deg, offset 1.5 | 0/336 | 0.13 / 0.18 / 0.22 m, heading p95 9 deg (skip 5) | 0.22 m |
+| no gate | 60/336 | | 0.55 m |
+
+Plan: skip + offset 1.5 first (one change, what the sim team asked for); `side_beams` is in the code as a fallback.
+Replay scripts and data: `runs/pf-replay-2026-12-13/` (git-ignored).
 Not finished, not in the code: more runs first, then a new `braking_gate_mode` in `particle_filter.py`. **Don't drive at
 10 m/s before that.** Car not checked after the hit.
 
