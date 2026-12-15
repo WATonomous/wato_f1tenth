@@ -149,6 +149,10 @@
 ## DEFAULT = "false"
 # export JETSON_BATTERY="true"
 
+## Start the PhidgetSpatial chassis IMU on USB (/hal/imu_chassis), a second IMU for the sim team.
+## DEFAULT = "false"
+# export CHASSIS_IMU="true"
+
 ## Topic preset for `watod bag record` with no topics given (infrastructure_bringup/config/
 ## bag_presets/<name>.txt). DEFAULT = the platform: "car" or "sim" (on the car with REALSENSE_MODE
 ## data or vslam: "car_data" or "car_vslam"; car_data also in depth mode with REALSENSE_ALIGN=true). "" = no default.

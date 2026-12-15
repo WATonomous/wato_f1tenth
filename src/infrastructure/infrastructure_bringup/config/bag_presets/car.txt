@@ -13,6 +13,7 @@
 /hal/filter_scan
 /hal/odom
 /hal/imu
+/hal/imu_chassis
 /hal/localization/odom
 /hal/battery
 /hal/jetson_battery

@@ -97,6 +97,7 @@ Hokuyo (Ethernet 192.168.0.10) -> urg_node                     -> /hal/scan
 /hal/scan                      -> scan_intensity_filter        -> /hal/filter_scan (dim points dropped; the particle filter's input)
 VESC (/dev/sensors/vesc)       -> vesc_driver + vesc_to_odom   -> /hal/odom, sensors/imu (no odom TF on the car: the EKF has it)
 RealSense D435i (USB)          -> realsense2_camera            -> /hal/imu (IMU=realsense)
+PhidgetSpatial MOT0110 (USB)   -> phidgets_spatial (component) -> /hal/imu_chassis (CHASSIS_IMU=true, raw, 500 Hz)
 VESC /sensors/core             -> vesc_battery                 -> /hal/battery (3S 5000 mAh pack)
 /hal/odom + /hal/imu           -> ackermann_ekf (ekf)          -> /hal/ekf_odom, TF odom->base_link (wheel speed + gyro yaw rate)
 /hal/filter_scan + /hal/ekf_odom + map -> particle_filter      -> /hal/localization/odom, TF map->odom
