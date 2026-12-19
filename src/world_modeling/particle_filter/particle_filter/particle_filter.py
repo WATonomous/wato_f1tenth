@@ -92,6 +92,10 @@ class ParticleFiler(Node):
         #   side_beams:   drop the beams within +-braking_gate_forward_deg (no vote at all, unlike forward_mask's
         #                 max-range reading) and keep updating with the rest, with the small
         #                 braking_gate_dispersion_* noise. Needs rangelib_variant 2 or 3.
+        # True: the scan updates the particles once per new scan; odometry updates in between only move them.
+        # False: every odometry update re-scores the newest scan, so a scan counts 1-2 times (odometry
+        # 100 Hz, scans 40 Hz), which makes the filter overconfident
+        self.declare_parameter('update_on_new_scan_only', False)
         self.declare_parameter('braking_gate_enable', False)
         self.declare_parameter('braking_gate_mode', 'forward_mask')
         self.declare_parameter('braking_gate_decel', 2.0)        # m/s^2 of slowing down that turns it on
@@ -130,6 +134,8 @@ class ParticleFiler(Node):
         self.MOTION_DISPERSION_Y     = self.get_parameter('motion_dispersion_y').value
         self.MOTION_DISPERSION_THETA = self.get_parameter('motion_dispersion_theta').value
 
+        self.NEW_SCAN_ONLY = bool(self.get_parameter('update_on_new_scan_only').value)
+
         # braking gate
         self.GATE_ENABLE      = bool(self.get_parameter('braking_gate_enable').value)
         self.GATE_MODE        = str(self.get_parameter('braking_gate_mode').value)
@@ -166,6 +172,7 @@ class ParticleFiler(Node):
         self.map_info = None
         self.map_initialized = False
         self.lidar_initialized = False
+        self.new_scan = False         # a scan arrived since the last scan update
         self.odom_initialized = False
         self.last_pose = None
         self.laser_angles = None
@@ -448,6 +455,7 @@ class ParticleFiler(Node):
         no_return = ~np.isfinite(ranges) | (ranges <= msg.range_min)
         ranges[no_return] = self.MAX_RANGE_METERS
         self.downsampled_ranges = ranges
+        self.new_scan = True
         self.lidar_initialized = True
         # self.update()
 
@@ -844,7 +852,11 @@ class ParticleFiler(Node):
                 self.odometry_data = np.zeros(3)
 
                 # run the MCL update algorithm (the braking gate, when on, changes what the scan contributes)
-                if self.gate_active and self.GATE_MODE == 'skip':
+                stale = self.NEW_SCAN_ONLY and not self.new_scan
+                self.new_scan = False
+                if stale:
+                    self.MCL_odometry_only(action)   # this scan was already used: only follow the odometry
+                elif self.gate_active and self.GATE_MODE == 'skip':
                     self.MCL_odometry_only(action)
                 elif self.gate_active and self.GATE_MODE == 'side_beams':
                     self.MCL(action, observation, side_only=True)

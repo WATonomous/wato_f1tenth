@@ -42,7 +42,9 @@ particle_filter:
     # motion_dispersion_x: 0.05
     motion_dispersion_x: 0.03   # per update: follows odometry more closely along a corridor (slower to recover if lost)
     motion_dispersion_y: 0.025
-    motion_dispersion_theta: 0.25
+    # motion_dispersion_theta: 0.25  # until 2026-12-18: with update_on_new_scan_only, 0.05 replayed 0/8 slides on
+    #   the PSE straight (rec 20261218_232435) and 16/24 fewer south-east flips; E7's 28 braking events unchanged
+    motion_dispersion_theta: 0.05
     # lidar mount: how far the lidar is turned left of where the car drives (deg, left positive). The filter
     #   ignores the base_link -> laser transform, so this is the only place it is corrected.
     # laser_yaw_offset_deg: 0.0   # until 2026-12-15 (the "before" laps: 20261213_210059, _210623)
@@ -57,6 +59,9 @@ particle_filter:
 
     # braking gate (particle_filter.py): while the car slows hard, ignore the forward beams
     # (forward_mask) or skip the scan update and follow odometry (skip).
+    # update_on_new_scan_only: false  # until 2026-12-18: each scan was scored 1-2 times (odometry 100 Hz, scans
+    #   40 Hz). Not driven yet: test at 8 m/s first (replays: runs/pf-replay-2026-12-18, git-ignored)
+    update_on_new_scan_only: true
     # braking_gate_enable: false
     braking_gate_enable: true       # on 2026-11-12: the heading glitched at the start of braking (bag 191244)
     # braking_gate_mode: 'forward_mask'   # until 2026-11-13: masks only +-30 deg, but the floor line of a
