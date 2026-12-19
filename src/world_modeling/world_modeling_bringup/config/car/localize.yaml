@@ -42,7 +42,10 @@ particle_filter:
     # motion_dispersion_x: 0.05
     motion_dispersion_x: 0.03   # per update: follows odometry more closely along a corridor (slower to recover if lost)
     motion_dispersion_y: 0.025
-    motion_dispersion_theta: 0.25
+    # motion_dispersion_theta: 0.25  # until 2026-12-18: 14 deg of heading spread per update let the pose flip
+    #   1.1-1.4 rad at the PSE south-east corner when the scan came back after braking from 9+ m/s (bags
+    #   20261218_220229, _222626; 24 of 24 replays). Replayed at 0.05: 0 of 24 there, E7's 28 events unchanged.
+    motion_dispersion_theta: 0.05
     # lidar mount: how far the lidar is turned left of where the car drives (deg, left positive). The filter
     #   ignores the base_link -> laser transform, so this is the only place it is corrected.
     # laser_yaw_offset_deg: 0.0   # until 2026-12-15 (the "before" laps: 20261213_210059, _210623)
@@ -67,8 +70,10 @@ particle_filter:
     # side_beams (2026-12-14, not driven): drop the beams within +-braking_gate_forward_deg and keep updating
     #   with the rest. Replayed with laser_yaw_offset_deg 1.5 at +-60 deg: worst drift 0.22 m over all 28 events
     #   (skip 0.35 m), but heading error p95 9 deg (skip 5). Kept as a fallback; try skip + the offset first.
-    braking_gate_mode: 'skip'       # no scan update while braking; particles follow the EKF. No lag and heading
-                                    # within 1-2 deg; ~0.5 m sideways drift over a 15 m stop (bag 20261113_210025)
+    # braking_gate_mode: 'skip'     # until 2026-12-18: no scan update while braking. From 9+ m/s that is 1.3 s
+    #   (~9 m) blind, and on PSE the scan came back right at the south-east corner and flipped the pose.
+    braking_gate_mode: 'side_beams' # 2026-12-18, with motion_dispersion_theta 0.05: replayed 0 of 24 flips on PSE,
+                                    # 0 of 336 lost on E7's 28 events, sideways drift p95 0.19 m (skip 0.33 m)
     # braking_gate_decel: 2.0
     braking_gate_decel: 1.5         # m/s^2 of slowing down (vesc.yaml max_decel is 4.0). Lowered with the window
                                     # so the gate fires sooner: at 2.0 / 0.15 s one or two floor scans before it
@@ -85,7 +90,8 @@ particle_filter:
     # braking_gate_max_s: 3.0
     braking_gate_max_s: 2.5         # s per braking event: a full stop from 9.3 m/s took 2.3 s at 4.0 m/s^2
     # braking_gate_forward_deg: 75.0  # flipped the pose (see braking_gate_mode)
-    braking_gate_forward_deg: 30.0  # forward_mask half angle (unused in skip mode)
+    # braking_gate_forward_deg: 30.0
+    braking_gate_forward_deg: 60.0  # side_beams: beams within +-60 deg of ahead are dropped while braking
     # braking_gate_window_s: 0.15
     braking_gate_window_s: 0.10     # s of odometry speed used for the slowing rate
 
