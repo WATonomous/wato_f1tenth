@@ -5,21 +5,21 @@ source_map: pse_fifth_floor_real (slam_toolbox, recording_20261218_202304, one p
 track_map: pse_fifth_floor_variation_1_track
 drawn_edges: pse_fifth_floor_variation_1_track_lines.json
 centerline:
-  refine: refine_raceline.py params/refine_pse_fifth_floor_variation_1_ccw.yaml (whole lap, min radius
-    1.0 m; 1.2 m infeasible)
-generated: '2026-12-18T21:20:36'
+  refine: 'refine_raceline.py params/refine_pse_fifth_floor_variation_1_ccw.yaml (whole lap, measured
+    steer model: 0.324 kappa + 0.05 a_y within 0.30 rad; edge margin 0.10 m when slow, 0.28 m from 3 m/s
+    up)'
+generated: '2026-12-18T21:46:51'
 generator_commit: a9dda92
 directions:
   ccw:
     direction_name: counter-clockwise
-    laptime_s: 23.94
-    length_m: 111.08
+    laptime_s: 29.06
+    length_m: 111.36
     top_speed_mps: 10.0
-    min_speed_mps: 2.157
-    min_edge_clearance_m: 0.283
+    min_speed_mps: 0.852
+    min_edge_clearance_m: 0.208
     min_edge_clearance_note: car side to the drawn edges (the summary's own check measures edges rebuilt
       from the centre line, which fold in at its sharp corners)
-    tightest_radius_m: 0.98
     start_m:
-    - -3.957
-    - -0.317
+    - -3.936
+    - -0.318
