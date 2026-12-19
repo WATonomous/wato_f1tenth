@@ -78,6 +78,14 @@
     gain_schedule_speed_mps: 4.0
     gain_schedule_min: 0.35
 
+    # ---- grip cap on the steering (2026-12-18) ----
+    # |steer| <= max_lateral_accel_mps2 * (wheelbase / v^2 + understeer_rad_per_mps2): no more steering than
+    # asks for this much sideways at the current speed. 0.35 rad at slow speed, ~0.25 at 7 m/s, ~0.24 at 10.
+    # Added after a pose error at the end of the PSE straight made Stanley take full lock at 7.4 m/s and spin
+    # the car (bag 20261218_230246_PSE_V1_sidebeams_10). Clean laps (8 and 6.5 m/s) touch it on 0.3% of
+    # commands. Grip on PSE ~4.66 (mu 0.475). Live-tunable; 0 = off.
+    max_lateral_accel_mps2: 4.5
+
     # ---- closest-point search ----
     # window : waypoints searched forward each tick. Bigger for denser paths /
     #          higher speed; too big can jump to the wrong leg of a hairpin.

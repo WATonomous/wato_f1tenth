@@ -321,3 +321,24 @@ TEST_CASE("speed schedule: full gains when slow, 1/v above gain_speed, never bel
   REQUIRE(fast.heading_term == Approx(0.5 * plain.heading_term));
   REQUIRE(run(path, state(1.0, 0.0, 0.1, 20.0), p).gain_factor == Approx(0.35));
 }
+
+TEST_CASE("grip cap: full lock when slow, limited at speed, off at 0", "[stanley]")
+{
+  auto p = params();
+  p.speed_limit = 20.0;
+  p.max_steering_angle = 0.35;
+  p.understeer = 0.05;
+  p.max_lat_accel = 4.5;
+  const auto path = straight_path(0.0, 0.2, 50, 10.0);
+  // 1 m left of the line at 7.4 m/s: plain Stanley wants full lock
+  const auto off = run(path, state(1.0, 1.0, 0.0, 7.4), [&] { auto q = p; q.max_lat_accel = 0.0; return q; }());
+  REQUIRE(std::abs(off.steering) == Approx(0.35));
+  const auto capped = run(path, state(1.0, 1.0, 0.0, 7.4), p);
+  const double cap = 4.5 * (p.wheelbase / (7.4 * 7.4) + 0.05);
+  REQUIRE(capped.steer_cap == Approx(cap));
+  REQUIRE(std::abs(capped.steering) == Approx(cap));
+  REQUIRE(capped.steering * off.steering > 0.0);       // same direction
+  // slow: the cap is above full lock, so it changes nothing
+  const auto slow = run(path, state(1.0, 1.0, 0.0, 2.0), p);
+  REQUIRE(slow.steer_cap == Approx(0.35));
+}

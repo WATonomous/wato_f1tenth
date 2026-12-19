@@ -45,6 +45,7 @@
     yaw_rate_topic: ""
     gain_schedule_speed_mps: 0.0   # off: constant k_h and k_e
     gain_schedule_min: 0.35
+    max_lateral_accel_mps2: 0.0    # off: the sim car's grip and understeer are not measured
 
     # ---- closest-point search ----
     # window : waypoints searched forward each tick. Bigger for denser paths /

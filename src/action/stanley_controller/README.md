@@ -20,6 +20,7 @@ Each tick (`control_rate_hz`):
    δ = g·k_h · ψ + atan2(g·k_e · e, |v| + k_soft)       g = clamp(gain_schedule_speed_mps / |v|, gain_schedule_min, 1)
        + k_ff · κ_ahead · (wheelbase + understeer · v²)     feedforward (0 in sim)
        + k_yaw · (v · κ − r)                                yaw-rate damping (0 in sim)
+   |δ| ≤ max_lateral_accel_mps2 · (wheelbase / v² + understeer)   grip cap (0 = off, in sim)
    ```
 
    `κ` is the path's curvature at the closest point and `κ_ahead` the curvature `|v| · ff_lookahead_s`
@@ -74,9 +75,10 @@ In `action_bringup/config/{car,sim}/stanley_controller.yaml`:
 | `k_ff` | 1.0 | 0.0 | curvature feedforward weight |
 | `understeer_rad_per_mps2` | 0.05 | 0.0 | rad lost per m/s² of sideways accel (measured 2026-12-18) |
 | `ff_lookahead_s` | 0.12 | 0.0 | s: the steering lag |
-| `k_yaw` | 0.10 | 0.0 | rad of steering per rad/s of extra yaw rate |
+| `k_yaw` | 0.0 | 0.0 | rad of steering per rad/s of extra yaw rate |
 | `gain_schedule_speed_mps` | 4.0 | 0.0 | m/s: `k_h` and `k_e` fall as 1/v above this (0 = off) |
 | `gain_schedule_min` | 0.35 | 0.35 | the smallest factor on `k_h` and `k_e` |
+| `max_lateral_accel_mps2` | 4.5 | 0.0 | m/s²: grip cap on the steering at speed (0 = off) |
 | `yaw_rate_topic` | `/hal/ekf_odom` | `""` | Odometry with the yaw rate in `twist.angular.z` (`""` = no damping) |
 | `max_steering_angle` | 0.35 | 0.52 | rad |
 | `wheelbase` | 0.324 | 0.324 | m |
@@ -144,7 +146,7 @@ colcon build --packages-up-to stanley_controller wato_test && colcon test --pack
 ## Tuning
 
 `k_h`, `k_e`, `k_ff`, `k_yaw`, `understeer_rad_per_mps2`, `ff_lookahead_s`, `gain_schedule_speed_mps`,
-`gain_schedule_min` and `speed_limit` can change
+`gain_schedule_min`, `max_lateral_accel_mps2` and `speed_limit` can change
 while it runs: `ros2 param set /stanley_controller_node k_yaw 0.15`.
 
 | Symptom | Change |
@@ -152,7 +154,8 @@ while it runs: `ros2 param set /stanley_controller_node k_yaw 0.15`.
 | Turns in late, runs wide | raise `k_h` or lower `speed_limit` |
 | Enters slow corners too fast | raise `speed_lookahead_s` |
 | Weaves on straights, or the rear steps out at speed | lower `gain_schedule_speed_mps` (3.5) |
-| Runs wide in fast bends | raise `gain_schedule_speed_mps` (4.5) |
+| Runs wide in fast bends | raise `gain_schedule_speed_mps` (4.5); if the log shows steer at its cap, raise `max_lateral_accel_mps2` |
+| Spins or snaps sideways when the pose jumps at speed | lower `max_lateral_accel_mps2` (4.0) |
 | Turns in too early or cuts corners | lower `k_ff` |
 | Sluggish turn-in with `k_yaw` set | lower `k_yaw` |
 | Stays off the line | raise `k_e` |

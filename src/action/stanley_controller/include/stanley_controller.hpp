@@ -144,6 +144,7 @@ private:
     double k_yaw = 0.0;              // yaw-rate damping, rad of steering per rad/s
     double gain_speed = 0.0;         // m/s: k_h and k_e fall as 1/v above this (0 = off)
     double gain_min = 0.35;          // the smallest factor on k_h and k_e
+    double max_lat_accel = 0.0;      // m/s^2: grip cap on the steering at speed (0 = off)
     std::string yaw_rate_topic;      // Odometry with the measured yaw rate in twist.angular.z ("" = no damping)
     double yaw_rate_ = std::numeric_limits<double>::quiet_NaN();
     rclcpp::Time last_yaw_rate_rx_{0, 0, RCL_ROS_TIME};

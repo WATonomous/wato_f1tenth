@@ -144,8 +144,12 @@ Result compute(const State& s, const nav_msgs::msg::Path& path, size_t closest_i
         r.yaw_term = p.k_yaw * (s.speed * r.curvature - s.yaw_rate);
     }
 
-    r.steering = std::clamp(r.heading_term + r.cte_term + r.ff_term + r.yaw_term,
-                            -p.max_steering_angle, p.max_steering_angle);
+    //grip cap: no more steering than asks for max_lat_accel sideways at this speed
+    r.steer_cap = p.max_steering_angle;
+    if (p.max_lat_accel > 0.0 && v > 0.5) {
+        r.steer_cap = std::min(r.steer_cap, p.max_lat_accel * (p.wheelbase / (v * v) + p.understeer));
+    }
+    r.steering = std::clamp(r.heading_term + r.cte_term + r.ff_term + r.yaw_term, -r.steer_cap, r.steer_cap);
 
     //target speed from path z value: the slowest waypoint within speed_lookahead_s
     //of driving ahead, so the car starts braking before a slow corner, not in it

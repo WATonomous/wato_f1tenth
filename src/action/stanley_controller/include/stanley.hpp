@@ -38,6 +38,10 @@ struct Params {
     // loop's gain from growing with speed through the steering lag (the high-speed weave). 0 = off
     double gain_speed = 0.0;      // m/s: full gains at or below this speed
     double gain_min = 0.35;       // the smallest factor
+    // grip cap on the steering: |steer| <= max_lat_accel * (wheelbase / v^2 + understeer), the steering that
+    // asks for max_lat_accel sideways in the understeer model. Stops a bad pose or a big error from
+    // commanding full lock at speed and spinning the car. 0 = off (only max_steering_angle)
+    double max_lat_accel = 0.0;   // m/s^2
 };
 
 //base_link pose in the path frame, and the measured speed
@@ -57,6 +61,7 @@ struct Result {
     double heading_term;
     double cte_term;
     double gain_factor = 1.0;  // the speed schedule's factor on k_h and k_e
+    double steer_cap = 0.0;    // rad: the steering limit used this tick (grip cap or max_steering_angle)
     double ff_term = 0.0;
     double yaw_term = 0.0;
     double curvature = 0.0;  // 1/m at the closest point, + = bends left
