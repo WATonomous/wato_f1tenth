@@ -37,6 +37,13 @@
     #        leave at 0.5 unless you see that specific symptom.
     k_soft: 0.5
 
+    # feedforward and yaw damping: off in sim (no EKF there, and the sim car's understeer is not measured)
+    k_ff: 0.0
+    understeer_rad_per_mps2: 0.0
+    ff_lookahead_s: 0.0
+    k_yaw: 0.0
+    yaw_rate_topic: ""
+
     # ---- closest-point search ----
     # window : waypoints searched forward each tick. Bigger for denser paths /
     #          higher speed; too big can jump to the wrong leg of a hairpin.

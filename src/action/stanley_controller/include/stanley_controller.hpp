@@ -71,6 +71,8 @@ private:
     rclcpp::Subscription<nav_msgs::msg::Path>::SharedPtr global_path_sub_;
     rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
     rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr speed_sub_;
+    rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr yaw_rate_sub_;   // only with yaw_rate_topic set
+    OnSetParametersCallbackHandle::SharedPtr param_cb_;                     // live gain changes
     rclcpp::Subscription<nav_msgs::msg::Path>::SharedPtr local_path_sub_;   // only with use_local_planner
     rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr local_active_sub_;
 
@@ -136,6 +138,13 @@ private:
     double debug_vis_rate_hz;  // debug topics publish at most this often
     double pose_timeout_s;     // stop when the last pose is older than this
     double speed_lookahead_s;  // command the slowest path speed this many seconds of driving ahead
+    double k_ff = 0.0;               // curvature feedforward weight (0 = plain Stanley)
+    double understeer = 0.0;         // rad per m/s^2 of sideways accel, for the feedforward
+    double ff_lookahead_s = 0.0;     // s: feedforward curvature this far ahead
+    double k_yaw = 0.0;              // yaw-rate damping, rad of steering per rad/s
+    std::string yaw_rate_topic;      // Odometry with the measured yaw rate in twist.angular.z ("" = no damping)
+    double yaw_rate_ = std::numeric_limits<double>::quiet_NaN();
+    rclcpp::Time last_yaw_rate_rx_{0, 0, RCL_ROS_TIME};
     rclcpp::Time last_pose_rx_{0, 0, RCL_ROS_TIME};  // when the last pose arrived
     bool pose_lost_ = false;   // pose went stale while armed; cleared by releasing the dead man switch
     size_t vis_every_n_ = 1;   // control ticks per debug publish

@@ -58,6 +58,37 @@ Stanley_Controller_Node::Stanley_Controller_Node() : Node("stanley_controller_no
         current_velocity = msg->twist.twist.linear.x;
     }
 );
+    if (!yaw_rate_topic.empty()) {
+        yaw_rate_sub_ = this->create_subscription<nav_msgs::msg::Odometry>(
+            yaw_rate_topic, 10,
+            [this](const nav_msgs::msg::Odometry::SharedPtr msg) {
+                yaw_rate_ = msg->twist.twist.angular.z;
+                last_yaw_rate_rx_ = this->now();
+            });
+    }
+
+    //gains can change while it runs: ros2 param set /stanley_controller_node k_yaw 0.1
+    param_cb_ = this->add_on_set_parameters_callback(
+        [this](const std::vector<rclcpp::Parameter>& params) {
+            rcl_interfaces::msg::SetParametersResult res;
+            res.successful = true;
+            for (const auto& q : params) {
+                const std::string& name = q.get_name();
+                double* target = name == "k_h" ? &k_h : name == "k_e" ? &k_e : name == "k_ff" ? &k_ff
+                               : name == "k_yaw" ? &k_yaw : name == "understeer_rad_per_mps2" ? &understeer
+                               : name == "ff_lookahead_s" ? &ff_lookahead_s : name == "speed_limit" ? &speed_limit
+                               : nullptr;
+                if (!target) continue;
+                if (q.get_type() != rclcpp::ParameterType::PARAMETER_DOUBLE || q.as_double() < 0.0) {
+                    res.successful = false;
+                    res.reason = name + " must be a double >= 0";
+                    return res;
+                }
+                *target = q.as_double();
+                RCLCPP_WARN(this->get_logger(), "live change: %s = %.3f", name.c_str(), *target);
+            }
+            return res;
+        });
 
     //local planner (LOCAL_PLANNER set): follow /local_planner/path while /local_planner/active is
     //true and the path is fresh, else the global path (agents/workflows/add-controller.md)
@@ -184,6 +215,9 @@ ackermann_msgs::msg::AckermannDriveStamped Stanley_Controller_Node::calculate_co
     s.y     = current_pose.pose.pose.position.y;
     s.yaw   = extractYaw(current_pose.pose.pose.orientation);
     s.speed = current_velocity;
+    if (!yaw_rate_topic.empty() && (this->now() - last_yaw_rate_rx_).seconds() < 0.1) {
+        s.yaw_rate = yaw_rate_;   //stale or missing: NaN, so no damping
+    }
 
     stanley::Params p;
     p.k_h                = k_h;
@@ -195,6 +229,10 @@ ackermann_msgs::msg::AckermannDriveStamped Stanley_Controller_Node::calculate_co
     p.speed_limit        = speed_limit;
     p.speed_lookahead_s  = speed_lookahead_s;
     p.closed             = closed;
+    p.k_ff               = k_ff;
+    p.understeer         = understeer;
+    p.ff_lookahead_s     = ff_lookahead_s;
+    p.k_yaw              = k_yaw;
 
     //find closest waypoint to front axle, then apply the control law (stanley.cpp). The global
     //raceline uses the windowed search; the short local path is scanned whole every tick
@@ -212,8 +250,8 @@ ackermann_msgs::msg::AckermannDriveStamped Stanley_Controller_Node::calculate_co
     last_steering_cmd_      = r.steering;
 
     RCLCPP_INFO_THROTTLE(this->get_logger(), *this->get_clock(), 500,
-        "%s heading_err=%.3f, cte=%.3f, steer=%.3f, speed=%.2f, idx=%zu",
-        closed ? "global" : "local", r.heading_error, r.cte, r.steering, r.speed, closest_idx);
+        "%s heading_err=%.3f, cte=%.3f, ff=%.3f, yaw=%.3f, steer=%.3f, speed=%.2f, idx=%zu",
+        closed ? "global" : "local", r.heading_error, r.cte, r.ff_term, r.yaw_term, r.steering, r.speed, closest_idx);
 
     ackermann_msgs::msg::AckermannDrive drive;
     drive.steering_angle = r.steering;
@@ -406,6 +444,12 @@ void Stanley_Controller_Node::init_parameters() {
     this->declare_parameter<double>("closest_point_recovery_dist", 2.0);
     this->declare_parameter<double>("pose_timeout_s", 0.5);
     this->declare_parameter<double>("speed_lookahead_s");   //differs between car and sim: no default
+    //feedforward and yaw damping: 0 / "" = off, plain Stanley (agents: config/car/stanley_controller.yaml)
+    this->declare_parameter<double>("k_ff", 0.0);
+    this->declare_parameter<double>("understeer_rad_per_mps2", 0.0);
+    this->declare_parameter<double>("ff_lookahead_s", 0.0);
+    this->declare_parameter<double>("k_yaw", 0.0);
+    this->declare_parameter<std::string>("yaw_rate_topic", "");
 
     //init parameters
     global_path_topic       = this->get_parameter("global_path_topic").as_string();
@@ -437,6 +481,14 @@ void Stanley_Controller_Node::init_parameters() {
     closest_point_recovery_dist_ = this->get_parameter("closest_point_recovery_dist").as_double();
     pose_timeout_s               = this->get_parameter("pose_timeout_s").as_double();
     speed_lookahead_s            = this->get_parameter("speed_lookahead_s").as_double();
+    k_ff                         = this->get_parameter("k_ff").as_double();
+    understeer                   = this->get_parameter("understeer_rad_per_mps2").as_double();
+    ff_lookahead_s               = this->get_parameter("ff_lookahead_s").as_double();
+    k_yaw                        = this->get_parameter("k_yaw").as_double();
+    yaw_rate_topic               = this->get_parameter("yaw_rate_topic").as_string();
+    if (k_yaw > 0.0 && yaw_rate_topic.empty()) {
+        RCLCPP_WARN(this->get_logger(), "k_yaw is set but yaw_rate_topic is empty: no yaw damping");
+    }
 
     //validate: these divide, size a timer or bound a loop, so <= 0 would crash or hang the node
     auto require_positive = [this](const char* name, double value) {

@@ -35,6 +35,37 @@ void drop_duplicate_points(std::vector<geometry_msgs::msg::PoseStamped>& poses) 
 
 }
 
+double path_curvature(const nav_msgs::msg::Path& path, size_t idx, double span_m, bool closed) {
+
+    const auto& poses = path.poses;
+    const size_t n = poses.size();
+    if (n < 3) return 0.0;
+    auto next = [&](size_t i) { return closed ? (i + 1) % n : std::min(i + 1, n - 1); };
+    auto prev = [&](size_t i) { return closed ? (i + n - 1) % n : (i > 0 ? i - 1 : 0); };
+    auto dist = [&](size_t a, size_t b) {
+        return std::hypot(poses[b].pose.position.x - poses[a].pose.position.x,
+                          poses[b].pose.position.y - poses[a].pose.position.y);
+    };
+    auto heading = [&](size_t i) {   //of the segment starting at i (the last one on an open path's end)
+        size_t a = i, b = next(i);
+        if (a == b) { a = prev(i); b = i; }
+        return std::atan2(poses[b].pose.position.y - poses[a].pose.position.y,
+                          poses[b].pose.position.x - poses[a].pose.position.x);
+    };
+    //walk half the span back and half ahead; the end segments' headings give the bend
+    size_t back = idx, ahead = idx;
+    double len = 0.0;
+    for (double d = 0.0; d < span_m / 2 && prev(back) != back && prev(back) != idx; ) {
+        const size_t b = prev(back); d += dist(b, back); len += dist(b, back); back = b;
+    }
+    for (double d = 0.0; d < span_m / 2 && next(ahead) != ahead && next(ahead) != back; ) {
+        const size_t a = next(ahead); d += dist(ahead, a); len += dist(ahead, a); ahead = a;
+    }
+    if (len < 1e-6) return 0.0;
+    return wrap_angle(heading(ahead) - heading(back)) / len;
+
+}
+
 Result compute(const State& s, const nav_msgs::msg::Path& path, size_t closest_idx, const Params& p) {
 
     const auto& poses = path.poses;
@@ -89,7 +120,27 @@ Result compute(const State& s, const nav_msgs::msg::Path& path, size_t closest_i
     r.heading_term = p.k_h * r.heading_error;
     r.cte_term     = std::atan2(p.k_e * r.cte, std::abs(s.speed) + p.k_soft);
 
-    r.steering = std::clamp(r.heading_term + r.cte_term, -p.max_steering_angle, p.max_steering_angle);
+    //curvature feedforward, from a little ahead to make up for the steering lag, and yaw-rate damping
+    const double v = std::abs(s.speed);
+    r.curvature = path_curvature(path, closest_idx, p.curvature_span_m, p.closed);
+    if (p.k_ff != 0.0) {
+        size_t i = closest_idx;
+        for (double d = 0.0; d < v * p.ff_lookahead_s; ) {
+            const size_t j = p.closed ? (i + 1) % n : std::min(i + 1, n - 1);
+            if (j == i || j == closest_idx) break;
+            d += std::hypot(poses[j].pose.position.x - poses[i].pose.position.x,
+                            poses[j].pose.position.y - poses[i].pose.position.y);
+            i = j;
+        }
+        const double k_ahead = i == closest_idx ? r.curvature : path_curvature(path, i, p.curvature_span_m, p.closed);
+        r.ff_term = p.k_ff * k_ahead * (p.wheelbase + p.understeer * v * v);
+    }
+    if (p.k_yaw != 0.0 && std::isfinite(s.yaw_rate)) {
+        r.yaw_term = p.k_yaw * (s.speed * r.curvature - s.yaw_rate);
+    }
+
+    r.steering = std::clamp(r.heading_term + r.cte_term + r.ff_term + r.yaw_term,
+                            -p.max_steering_angle, p.max_steering_angle);
 
     //target speed from path z value: the slowest waypoint within speed_lookahead_s
     //of driving ahead, so the car starts braking before a slow corner, not in it

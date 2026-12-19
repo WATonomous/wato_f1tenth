@@ -1,5 +1,6 @@
 // Unit tests for the Stanley control law (no ROS graph needed)
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <vector>
@@ -253,4 +254,53 @@ TEST_CASE("open path: behind the first point stays on the first segment", "[stan
   REQUIRE(r.heading_error == Approx(0.0).margin(1e-9));
   REQUIRE(r.cte == Approx(0.1).margin(1e-9));  // right of the path
   REQUIRE(r.steering > 0.0);                     // steers left, back towards it
+}
+
+TEST_CASE("feedforward and yaw damping are off by default", "[stanley]")
+{
+  auto s = state(1.0, 0.0, 0.0);
+  s.yaw_rate = 1.0;
+  const auto r = run(straight_path(), s);
+  REQUIRE(r.ff_term == 0.0);
+  REQUIRE(r.yaw_term == 0.0);
+  REQUIRE(r.steering == Approx(0.0).margin(1e-9));
+}
+
+TEST_CASE("path curvature: a 5 m circle bends left at 0.2 per m, a straight not at all", "[stanley]")
+{
+  const auto circle = closed_circle(5.0, 200);
+  REQUIRE(stanley::path_curvature(circle, 37, 0.6, true) == Approx(0.2).epsilon(0.03));
+  auto cw = circle;
+  std::reverse(cw.poses.begin(), cw.poses.end());
+  REQUIRE(stanley::path_curvature(cw, 37, 0.6, true) == Approx(-0.2).epsilon(0.03));
+  REQUIRE(stanley::path_curvature(straight_path(), 10, 0.6, false) == Approx(0.0).margin(1e-9));
+  REQUIRE(stanley::path_curvature(straight_path(), 0, 0.6, false) == Approx(0.0).margin(1e-9));  // open path's end
+}
+
+TEST_CASE("feedforward: the steering a bend needs, more with understeer and speed", "[stanley]")
+{
+  auto circle = closed_circle(5.0, 200);
+  stanley::drop_duplicate_points(circle.poses);   // as the node does: the start point is repeated at the end
+  auto p = params();
+  p.k_ff = 1.0;
+  const auto s = state(5.0, 0.0, M_PI / 2, 3.0);   // on the circle, facing along it
+  const auto plain = run(circle, s, p);
+  REQUIRE(plain.ff_term == Approx(p.wheelbase / 5.0).epsilon(0.05));
+  p.understeer = 0.05;
+  const auto us = run(circle, s, p);
+  REQUIRE(us.ff_term == Approx((p.wheelbase + 0.05 * 9.0) / 5.0).epsilon(0.05));
+  REQUIRE(us.steering > plain.steering);
+}
+
+TEST_CASE("yaw damping opposes yaw beyond what the path asks for", "[stanley]")
+{
+  auto p = params();
+  p.k_yaw = 0.1;
+  auto s = state(1.0, 0.0, 0.0, 5.0);
+  s.yaw_rate = 1.0;                            // turning left on a straight
+  const auto r = run(straight_path(0.0, 0.2, 50, 5.0), s, p);
+  REQUIRE(r.yaw_term == Approx(-0.1));
+  REQUIRE(r.steering == Approx(-0.1));          // steers right against it
+  s.yaw_rate = std::numeric_limits<double>::quiet_NaN();   // no measurement: no damping
+  REQUIRE(run(straight_path(0.0, 0.2, 50, 5.0), s, p).yaw_term == 0.0);
 }

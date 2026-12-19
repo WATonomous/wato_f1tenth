@@ -18,7 +18,14 @@ Each tick (`control_rate_hz`):
 
    ```text
    δ = k_h · ψ + atan2(k_e · e, |v| + k_soft)
+       + k_ff · κ_ahead · (wheelbase + understeer · v²)     feedforward (0 in sim)
+       + k_yaw · (v · κ − r)                                yaw-rate damping (0 in sim)
    ```
+
+   `κ` is the path's curvature at the closest point and `κ_ahead` the curvature `|v| · ff_lookahead_s`
+   ahead. `r` is the measured yaw rate from `yaw_rate_topic`; without a fresh one (0.1 s) there is no
+   damping. The feedforward turns in on time instead of waiting for an error; the damping stops the
+   weave that spun the car at 8.7 and 7.7 m/s on 2026-12-18.
 
 5. Speed: the slowest waypoint `z` (raceline speed) within `|v| · speed_lookahead_s` metres ahead,
    so the car brakes before slow corners, capped at `speed_limit`.
@@ -64,6 +71,11 @@ In `action_bringup/config/{car,sim}/stanley_controller.yaml`:
 | `k_h` | 0.70 | 0.75 | heading gain |
 | `k_e` | 0.67 | 0.2 | cross-track gain |
 | `k_soft` | 0.5 | 0.5 | low-speed softener, m/s |
+| `k_ff` | 1.0 | 0.0 | curvature feedforward weight |
+| `understeer_rad_per_mps2` | 0.05 | 0.0 | rad lost per m/s² of sideways accel (measured 2026-12-18) |
+| `ff_lookahead_s` | 0.12 | 0.0 | s: the steering lag |
+| `k_yaw` | 0.10 | 0.0 | rad of steering per rad/s of extra yaw rate |
+| `yaw_rate_topic` | `/hal/ekf_odom` | `""` | Odometry with the yaw rate in `twist.angular.z` (`""` = no damping) |
 | `max_steering_angle` | 0.35 | 0.52 | rad |
 | `wheelbase` | 0.324 | 0.324 | m |
 | `closest_point_window` | 40 | 40 | waypoints |
@@ -129,11 +141,16 @@ colcon build --packages-up-to stanley_controller wato_test && colcon test --pack
 
 ## Tuning
 
+`k_h`, `k_e`, `k_ff`, `k_yaw`, `understeer_rad_per_mps2`, `ff_lookahead_s` and `speed_limit` can change
+while it runs: `ros2 param set /stanley_controller_node k_yaw 0.15`.
+
 | Symptom | Change |
 | --- | --- |
 | Turns in late, runs wide | raise `k_h` or lower `speed_limit` |
 | Enters slow corners too fast | raise `speed_lookahead_s` |
-| Weaves on straights | lower `k_h`, then `k_e` (on the car, much of it comes from noise in the localization heading) |
+| Weaves on straights, or the rear steps out at speed | raise `k_yaw`, then lower `k_h` and `k_e` |
+| Turns in too early or cuts corners | lower `k_ff` |
+| Sluggish turn-in with `k_yaw` set | lower `k_yaw` |
 | Stays off the line | raise `k_e` |
 | Twitchy at low speed | raise `k_soft` towards 1.0 |
 | Closest point jumps across the track | lower `closest_point_window` |

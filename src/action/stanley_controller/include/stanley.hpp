@@ -7,6 +7,7 @@
 #define STANLEY_HPP_
 
 #include <cstddef>
+#include <limits>
 #include <vector>
 
 #include "geometry_msgs/msg/pose_stamped.hpp"
@@ -24,6 +25,15 @@ struct Params {
     double speed_limit;         // m/s
     double speed_lookahead_s;   // s: command the slowest path speed within this much driving ahead (0 = closest waypoint)
     bool   closed = true;       // closed loop (the global raceline) or open (a local planner path: no wrap at the end)
+    // curvature feedforward: k_ff * curvature * (wheelbase + understeer * speed^2), the steering the car
+    // needs to follow the path's bend (measured understeer: rad lost per m/s^2 of sideways accel). 0 = off
+    double k_ff = 0.0;
+    double understeer = 0.0;      // rad per m/s^2
+    double ff_lookahead_s = 0.0;  // s: take the feedforward curvature this far ahead (the steering lags)
+    double curvature_span_m = 0.6;  // m: path length the curvature is measured over
+    // yaw-rate damping: k_yaw * (speed * curvature - measured yaw rate). Opposes a weave or a rear
+    // letting go before the heading and cross-track errors grow. 0 = off
+    double k_yaw = 0.0;           // rad of steering per rad/s
 };
 
 //base_link pose in the path frame, and the measured speed
@@ -32,6 +42,7 @@ struct State {
     double y;
     double yaw;
     double speed;
+    double yaw_rate = std::numeric_limits<double>::quiet_NaN();  // rad/s, + = left; NaN = unknown (no damping)
 };
 
 struct Result {
@@ -41,6 +52,9 @@ struct Result {
     double heading_error;  // rad, wrapped to [-pi, pi]
     double heading_term;
     double cte_term;
+    double ff_term = 0.0;
+    double yaw_term = 0.0;
+    double curvature = 0.0;  // 1/m at the closest point, + = bends left
 };
 
 //wrap an angle to [-pi, pi]
@@ -53,6 +67,9 @@ void front_axle(const State& s, double wheelbase, double& fx, double& fy);
 //a zero-length segment gives atan2(0,0) = 0 as the path heading and
 //slams the steering to full lock once per lap
 void drop_duplicate_points(std::vector<geometry_msgs::msg::PoseStamped>& poses);
+
+//signed curvature (1/m, + = left) of the path around point idx, from the heading change over span_m
+double path_curvature(const nav_msgs::msg::Path& path, size_t idx, double span_m, bool closed);
 
 //the control law for one tick. closest_idx is the waypoint closest to the
 //front axle; path must be non-empty with duplicate points dropped (an open
