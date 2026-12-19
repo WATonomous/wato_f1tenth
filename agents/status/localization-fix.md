@@ -1,6 +1,6 @@
 # Status: the `localization-fix` branch
 
-Where the car work on this branch stands, so the next agent can carry on. Last updated 2026-12-14.
+Where the car work on this branch stands, so the next agent can carry on. Last updated 2026-12-18.
 Trust git, the YAML and the bags over this file; update it when you change what it says.
 
 ## What the branch has (and `main` doesn't)
@@ -22,6 +22,13 @@ Trust git, the YAML and the bags over this file; update it when you change what 
   the pose slid back along the hallway while parked and flipped 180 deg (same bag, t 34-41 s; the braking gate was off).
   Found by replaying the filter offline on 4 laps. It does not fix the last-corner swing (up to 26 deg on `195103`).
 - **RealSense vslam mode:** zstd level 1 on infra1/2 (`b032e2b`), so both record at 60 Hz.
+- **Stanley, 2026-12-18:** speed schedule for `k_h`/`k_e` (1/v above 4 m/s, down to 0.35; fixed the 8-10 m/s weave),
+  grip cap `max_lateral_accel_mps2` 4.5 (`274f866`), curvature feedforward and yaw damping in the code but off on
+  the car (no better; `k_yaw` 0.2 made the weave worse). All live-tunable (`ros2 param set`).
+- **Particle filter, 2026-12-18 (`0798d77`), not driven yet:** `update_on_new_scan_only: true` (each scan was
+  scored 1-2 times: odometry 100 Hz, scans 40 Hz) and `motion_dispersion_theta` 0.25 -> 0.05. See "PSE fifth floor".
+- **Track `pse_fifth_floor_variation_1`** (PSE fifth floor slam map, 111 m CCW), raceline solved with the car's
+  measured steering (`steer_model` in the generator's `refine_raceline.py`).
 - `main` was merged in on 2026-12-09 (`134369f`). No PR yet.
 
 ## Car results (E7 fifth floor, CCW, bags in `bags/` on the car)
@@ -103,6 +110,29 @@ Not finished, not in the code: more runs first, then a new `braking_gate_mode` i
 
 Raceline `TRACK=e7_fifth_v3-refined-mu044` (generator `refine_raceline.py`): no corner driven yet. A closed-loop simulation with
 Stanley and the measured lags gives 20.3 s against 20.8 s for `-mu0475` (21.27 s driven). Watch the third corner: 3.1 m/s, was 2.2.
+
+## PSE fifth floor (2026-12-18, `TRACK=pse_fifth_floor_variation_1`, CCW)
+
+| Bag (`recording_20261218_...`) | Setup | Result |
+| --- | --- | --- |
+| `212837_PSE_V1_3ms` | old 1.0 m line, 3 m/s | clean, 39.49 s |
+| `213621_PSE_V1_6p5` | old line, 6.5 | hit at 4.2 m/s in the wiggles: the car can't turn 1.0 m (needs 1.3-2.4 m at 2-3 m/s) |
+| `215003_PSE_V1_steerA` | steer-model line, 6.5 | clean, 32.79 s |
+| `222626_PSE_V1_gainsched_10` | + gain schedule, 10 | straights clean at 9.8 m/s; pose flipped at the south-east corner |
+| `223524_GATE1_8ms_1`, `231825_..._4` | 8 m/s | clean, 31.7-32.0 s laps (gate-1 recordings for the sim team) |
+| `230246_PSE_V1_sidebeams_10` | side_beams gate (reverted `c245f3c`) | pose slid 1.5 m while braking; full lock at 7.4 m/s; spun, hit |
+| `231335_..._3`, `232435_..._5` | 8 m/s | pose slid ~1 m north at x -8 at a steady 8 m/s; hit / stopped |
+| `232100_PSE_V1_cap_10` | grip cap, 10 | south-east flip again, ran wide, touched at ~2 m/s |
+
+- **Understeer** (15 Dec circles + these runs): steering = 0.324 κ + 0.05 a_y. Full-lock radius 1.06 m at 1.4 m/s,
+  1.34 at 2.1, 2.0-2.4 at 3.0. Steering lag ~0.12 s. `/hal/ekf_odom` yaw rate matches the chassis gyro (0.99).
+- **South-east flip:** braking from 9+ m/s the skip gate holds the scan off 1.3 s (~9 m) and it resumes at the
+  corner, where the pose flips 1.1-1.4 rad (4 of 4 runs at 10; 3 of 9 passes at 8; 0 of 3 at 6.5).
+- **Straight slide at x -8 to -5:** 600-800 scan points per scan there don't match the map in the bad runs
+  (north side of the junction, (-6 to -3, 1.2 to 2.2)), a few hundred in good runs. Look for a door or people there.
+- **Replays** (`runs/pf-replay-2026-12-18/`, git-ignored; `ev18.py` PSE events, `e7check.py` E7's 28 braking
+  events): side_beams and "gate off" passed PSE but failed E7 or the car. Scan-once + theta 0.05: E7 0/336 lost,
+  PSE south-east 8/24 (from 24/24), rec-5 slide 0/8, rec-3 slide still 7/8. Next: drive it at 8 m/s, then 10.
 
 ## Open problems
 
@@ -195,12 +225,15 @@ three dropped); level 1 fixed it. 2026-12-03 bags, all closed: `double_loop_test
 `recording_20261203_202422` (2.4 GB, 59.8 Hz), `multi_loop_closure` (8.1 GB, 59.5 Hz) and the 25 s
 test `vslam_zstd1_test_20261203`. About 1.1 GB per minute of recording.
 
-## Car state (last checked 2026-12-13)
+## Car state (last checked 2026-12-18)
 
-- Checkout `~/muhtasim_wato_f1tenth` at `415fa65`; `interfacing` and `infrastructure` images built from it.
+- Stack down. Checkout at `a854598` (Stanley with the grip cap built in the dev container); `world_modeling`
+  image built from `c245f3c` (pull and rebuild for `0798d77`). Installed `stanley_controller.yaml` caps 8 m/s (TEMP).
+  Disk 95% full (26 GB free); the 18 Dec bags are copied to the CAR_BAGS stick (verified).
+- Earlier (2026-12-13): `interfacing` and `infrastructure` images built from `415fa65`.
 - `watod-config.local.sh` holds the Stanley setup (`interfacing world_modeling action:dev`,
-  `CONTROLLER=stanley`, `TRACK=e7_fifth_v3-mu050`, `CLAUDE_CODE=false`); the vslam version is
-  saved as `~/watod-config.local.sh.vslam_20261203`.
+  `CONTROLLER=stanley`, `TRACK=pse_fifth_floor_variation_1`, `DIRECTION=ccw`, `CHASSIS_IMU=true`, `CLAUDE_CODE=false`);
+  saved variants: `~/watod-config.local.sh.vslam_20261203`, `~/watod-config.local.sh.mapping_20261218`.
 - Not started since the merge: check the gamepad first (its topic is now `/hal/drive/teleop`). The action
   dev container is gone: after `./watod up`, build in it with
   `colcon build --packages-up-to stanley_controller frenet_planner pure_pursuit race_tracks mppi_cpp action_bringup --cmake-args -DCMAKE_BUILD_TYPE=Release`
