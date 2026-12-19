@@ -330,15 +330,15 @@ TEST_CASE("grip cap: full lock when slow, limited at speed, off at 0", "[stanley
   p.understeer = 0.05;
   p.max_lat_accel = 4.5;
   const auto path = straight_path(0.0, 0.2, 50, 10.0);
-  // 1 m left of the line at 7.4 m/s: plain Stanley wants full lock
-  const auto off = run(path, state(1.0, 1.0, 0.0, 7.4), [&] { auto q = p; q.max_lat_accel = 0.0; return q; }());
+  // 1 m left of the line, pointing 0.6 rad further away, at 7.4 m/s: plain Stanley wants full lock
+  const auto off = run(path, state(1.0, 1.0, 0.6, 7.4), [&] { auto q = p; q.max_lat_accel = 0.0; return q; }());
   REQUIRE(std::abs(off.steering) == Approx(0.35));
-  const auto capped = run(path, state(1.0, 1.0, 0.0, 7.4), p);
+  const auto capped = run(path, state(1.0, 1.0, 0.6, 7.4), p);
   const double cap = 4.5 * (p.wheelbase / (7.4 * 7.4) + 0.05);
   REQUIRE(capped.steer_cap == Approx(cap));
   REQUIRE(std::abs(capped.steering) == Approx(cap));
   REQUIRE(capped.steering * off.steering > 0.0);       // same direction
   // slow: the cap is above full lock, so it changes nothing
-  const auto slow = run(path, state(1.0, 1.0, 0.0, 2.0), p);
+  const auto slow = run(path, state(1.0, 1.0, 0.6, 2.0), p);
   REQUIRE(slow.steer_cap == Approx(0.35));
 }
