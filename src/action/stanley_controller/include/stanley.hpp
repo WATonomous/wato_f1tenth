@@ -34,6 +34,10 @@ struct Params {
     // yaw-rate damping: k_yaw * (speed * curvature - measured yaw rate). Opposes a weave or a rear
     // letting go before the heading and cross-track errors grow. 0 = off
     double k_yaw = 0.0;           // rad of steering per rad/s
+    // speed schedule for k_h and k_e: both times clamp(gain_speed / |v|, gain_min, 1). Keeps the heading
+    // loop's gain from growing with speed through the steering lag (the high-speed weave). 0 = off
+    double gain_speed = 0.0;      // m/s: full gains at or below this speed
+    double gain_min = 0.35;       // the smallest factor
 };
 
 //base_link pose in the path frame, and the measured speed
@@ -52,6 +56,7 @@ struct Result {
     double heading_error;  // rad, wrapped to [-pi, pi]
     double heading_term;
     double cte_term;
+    double gain_factor = 1.0;  // the speed schedule's factor on k_h and k_e
     double ff_term = 0.0;
     double yaw_term = 0.0;
     double curvature = 0.0;  // 1/m at the closest point, + = bends left

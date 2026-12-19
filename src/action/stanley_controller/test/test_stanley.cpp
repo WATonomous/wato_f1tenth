@@ -304,3 +304,20 @@ TEST_CASE("yaw damping opposes yaw beyond what the path asks for", "[stanley]")
   s.yaw_rate = std::numeric_limits<double>::quiet_NaN();   // no measurement: no damping
   REQUIRE(run(straight_path(0.0, 0.2, 50, 5.0), s, p).yaw_term == 0.0);
 }
+
+TEST_CASE("speed schedule: full gains when slow, 1/v above gain_speed, never below gain_min", "[stanley]")
+{
+  auto p = params();
+  p.speed_limit = 20.0;
+  p.gain_speed = 4.0;
+  p.gain_min = 0.35;
+  const auto path = straight_path(0.0, 0.2, 50, 10.0);
+  const auto plain = run(path, state(1.0, 0.0, 0.1, 3.0));   // pointing 0.1 rad off the line
+  const auto slow = run(path, state(1.0, 0.0, 0.1, 3.0), p);
+  REQUIRE(slow.gain_factor == Approx(1.0));
+  REQUIRE(slow.heading_term == Approx(plain.heading_term));
+  const auto fast = run(path, state(1.0, 0.0, 0.1, 8.0), p);
+  REQUIRE(fast.gain_factor == Approx(0.5));
+  REQUIRE(fast.heading_term == Approx(0.5 * plain.heading_term));
+  REQUIRE(run(path, state(1.0, 0.0, 0.1, 20.0), p).gain_factor == Approx(0.35));
+}

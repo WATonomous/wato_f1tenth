@@ -117,8 +117,13 @@ Result compute(const State& s, const nav_msgs::msg::Path& path, size_t closest_i
     //stanley terms
     //k_soft keeps the atan2 from saturating at ~pi/2 when the car is nearly
     //stopped; abs() guards the denominator against rolling backward
-    r.heading_term = p.k_h * r.heading_error;
-    r.cte_term     = std::atan2(p.k_e * r.cte, std::abs(s.speed) + p.k_soft);
+    //above gain_speed both gains fall as 1/v (down to gain_min), so the heading loop's gain stays roughly
+    //flat with speed instead of outrunning the 0.12 s steering lag
+    if (p.gain_speed > 0.0) {
+        r.gain_factor = std::clamp(p.gain_speed / std::max(std::abs(s.speed), 0.1), p.gain_min, 1.0);
+    }
+    r.heading_term = r.gain_factor * p.k_h * r.heading_error;
+    r.cte_term     = std::atan2(r.gain_factor * p.k_e * r.cte, std::abs(s.speed) + p.k_soft);
 
     //curvature feedforward, from a little ahead to make up for the steering lag, and yaw-rate damping
     const double v = std::abs(s.speed);

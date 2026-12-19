@@ -77,6 +77,8 @@ Stanley_Controller_Node::Stanley_Controller_Node() : Node("stanley_controller_no
                 double* target = name == "k_h" ? &k_h : name == "k_e" ? &k_e : name == "k_ff" ? &k_ff
                                : name == "k_yaw" ? &k_yaw : name == "understeer_rad_per_mps2" ? &understeer
                                : name == "ff_lookahead_s" ? &ff_lookahead_s : name == "speed_limit" ? &speed_limit
+                               : name == "gain_schedule_speed_mps" ? &gain_speed
+                               : name == "gain_schedule_min" ? &gain_min
                                : nullptr;
                 if (!target) continue;
                 if (q.get_type() != rclcpp::ParameterType::PARAMETER_DOUBLE || q.as_double() < 0.0) {
@@ -233,6 +235,8 @@ ackermann_msgs::msg::AckermannDriveStamped Stanley_Controller_Node::calculate_co
     p.understeer         = understeer;
     p.ff_lookahead_s     = ff_lookahead_s;
     p.k_yaw              = k_yaw;
+    p.gain_speed         = gain_speed;
+    p.gain_min           = std::min(gain_min, 1.0);
 
     //find closest waypoint to front axle, then apply the control law (stanley.cpp). The global
     //raceline uses the windowed search; the short local path is scanned whole every tick
@@ -250,8 +254,9 @@ ackermann_msgs::msg::AckermannDriveStamped Stanley_Controller_Node::calculate_co
     last_steering_cmd_      = r.steering;
 
     RCLCPP_INFO_THROTTLE(this->get_logger(), *this->get_clock(), 500,
-        "%s heading_err=%.3f, cte=%.3f, ff=%.3f, yaw=%.3f, steer=%.3f, speed=%.2f, idx=%zu",
-        closed ? "global" : "local", r.heading_error, r.cte, r.ff_term, r.yaw_term, r.steering, r.speed, closest_idx);
+        "%s heading_err=%.3f, cte=%.3f, gain=%.2f, ff=%.3f, yaw=%.3f, steer=%.3f, speed=%.2f, idx=%zu",
+        closed ? "global" : "local", r.heading_error, r.cte, r.gain_factor, r.ff_term, r.yaw_term, r.steering, r.speed,
+        closest_idx);
 
     ackermann_msgs::msg::AckermannDrive drive;
     drive.steering_angle = r.steering;
@@ -450,6 +455,8 @@ void Stanley_Controller_Node::init_parameters() {
     this->declare_parameter<double>("ff_lookahead_s", 0.0);
     this->declare_parameter<double>("k_yaw", 0.0);
     this->declare_parameter<std::string>("yaw_rate_topic", "");
+    this->declare_parameter<double>("gain_schedule_speed_mps", 0.0);   //0 = constant k_h and k_e
+    this->declare_parameter<double>("gain_schedule_min", 0.35);
 
     //init parameters
     global_path_topic       = this->get_parameter("global_path_topic").as_string();
@@ -486,6 +493,8 @@ void Stanley_Controller_Node::init_parameters() {
     ff_lookahead_s               = this->get_parameter("ff_lookahead_s").as_double();
     k_yaw                        = this->get_parameter("k_yaw").as_double();
     yaw_rate_topic               = this->get_parameter("yaw_rate_topic").as_string();
+    gain_speed                   = this->get_parameter("gain_schedule_speed_mps").as_double();
+    gain_min                     = this->get_parameter("gain_schedule_min").as_double();
     if (k_yaw > 0.0 && yaw_rate_topic.empty()) {
         RCLCPP_WARN(this->get_logger(), "k_yaw is set but yaw_rate_topic is empty: no yaw damping");
     }

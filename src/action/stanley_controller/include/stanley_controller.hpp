@@ -142,6 +142,8 @@ private:
     double understeer = 0.0;         // rad per m/s^2 of sideways accel, for the feedforward
     double ff_lookahead_s = 0.0;     // s: feedforward curvature this far ahead
     double k_yaw = 0.0;              // yaw-rate damping, rad of steering per rad/s
+    double gain_speed = 0.0;         // m/s: k_h and k_e fall as 1/v above this (0 = off)
+    double gain_min = 0.35;          // the smallest factor on k_h and k_e
     std::string yaw_rate_topic;      // Odometry with the measured yaw rate in twist.angular.z ("" = no damping)
     double yaw_rate_ = std::numeric_limits<double>::quiet_NaN();
     rclcpp::Time last_yaw_rate_rx_{0, 0, RCL_ROS_TIME};
