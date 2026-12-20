@@ -273,8 +273,9 @@ launch:
       children:
         # base_link (rear axle) -> imu_chassis, measured 2026-12-19 after the IMU was moved: 135 mm
         # forward of the rear axle and 25 mm right (lidar is x 0.27, z 0.11). Height (2026-12-20, car on
-        # its wheels, packs in): board 25 mm above the floor, rear axle 34 mm, so z -0.009. Axes checked 2026-12-19 (gravity at rest, nose raised 15 deg): IMU x = car right,
-        # y = car back, z = down (mounted upside down): 180 deg about (1, -1, 0).
+        # its wheels, packs in): board 25 mm above the floor, rear axle 34 mm, so z -0.009. Axes checked
+        # 2026-12-19 (gravity at rest, nose raised 15 deg): IMU x = car right, y = car back, z = down
+        # (mounted upside down): 180 deg about (1, -1, 0).
         - node:
             pkg: tf2_ros
             exec: static_transform_publisher
