@@ -271,14 +271,14 @@ launch:
   - group:
       if: "$(eval '\"$(var platform)\" == \"car\" and \"$(var chassis_imu)\".lower() == \"true\"')"
       children:
-        # base_link (rear axle) -> imu_chassis, measured 2026-12-19 after the IMU was moved: over the
-        # rear axle, 25 mm right and 135 mm up (lidar is x 0.27, z 0.11). The IMU's axes against the
-        # car's are not checked yet (rotation left at zero): check before using the frame.
+        # base_link (rear axle) -> imu_chassis, measured 2026-12-19 after the IMU was moved: 135 mm
+        # forward of the rear axle and 25 mm right (lidar is x 0.27, z 0.11). Height not measured yet
+        # (z 0), and the IMU's axes against the car's not checked (rotation zero): check before use.
         - node:
             pkg: tf2_ros
             exec: static_transform_publisher
             name: static_baselink_to_imu_chassis
-            args: "--x 0.0 --y -0.025 --z 0.135 --frame-id base_link --child-frame-id imu_chassis"
+            args: "--x 0.135 --y -0.025 --z 0.0 --frame-id base_link --child-frame-id imu_chassis"
         - node_container:
             pkg: rclcpp_components
             exec: component_container
