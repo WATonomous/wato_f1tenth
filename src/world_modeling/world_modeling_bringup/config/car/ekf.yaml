@@ -1,11 +1,11 @@
 # ackermann_ekf (world_modeling, ekf:=true; on by default on the car since 2026-11-12).
-# Fuses wheel odometry (/hal/odom: speed, and a loose steering-based yaw rate) with the RealSense IMU
-# (/hal/imu: gyro yaw rate and acceleration, no orientation) into /hal/ekf_odom and the TF
+# Fuses wheel odometry (/hal/odom: speed, and a loose steering-based yaw rate) with the chassis IMU
+# (/hal/imu_chassis: gyro yaw rate; was the RealSense's /hal/imu until 2026-12-20) into /hal/ekf_odom and the TF
 # odom -> base_link. The particle filter uses /hal/ekf_odom as its motion input (localize.yaml), and
 # vesc_to_odom stops publishing that TF (interfacing_bringup/config/car/vesc.yaml publish_tf: false).
 #
 # The R and Q values are added per update, not per second. The filter predicts on every message
-# (control 50 Hz + odometry 50 Hz + IMU 200 Hz, about 300 per second). The previous values (the code
+# (control 50 Hz + odometry 50 Hz + IMU 500 Hz, about 600 per second; 300 with the RealSense's 200 Hz). The previous values (the code
 # defaults, never tuned on the car) are kept in the comments. The new ones are a first guess:
 # untested on the car.
 /**:
@@ -15,7 +15,10 @@
     # ---- topics and frames ----
     ekf_topic: "/hal/ekf_odom"             # was the code default "/ekf/odom"
     odom_topic: "/hal/odom"
-    imu_topic: "/hal/imu"                  # RealSense (IMU=realsense, REALSENSE=true); frame from the message, via TF
+    # imu_topic: "/hal/imu"                # RealSense, until 2026-12-20 (with REALSENSE=false the EKF had no gyro and
+                                           # Stanley's k_yaw damped against v * tan(steer) / L: the sim team, 20 Dec)
+    imu_topic: "/hal/imu_chassis"          # Phidget, 500 Hz (CHASSIS_IMU=true), mounted upside down: frame imu_chassis,
+                                           # rotated into base_link via TF (interfacing.launch.yaml). First drive 2026-12-20
     ackermann_topic: "/hal/ackermann_cmd"  # only used with yaw_from_steering: true
     header_frame: "odom"
     child_frame: "base_link"

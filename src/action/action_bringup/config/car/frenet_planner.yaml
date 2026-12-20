@@ -8,7 +8,7 @@ occupancy_grid_frame_adapter_node:
 
 planner_node:
   ros__parameters:
-    horizon_m: 5.0
+    horizon_m: 7.0   # 2026-12-20, sim team's overtaking test (was 5.0)
     collision_circle_radius_m: 0.14
     overtake_s_offsets_from_opponent_rear_m: [-0.5, 0.0]  # negative = commit to the offset before the opponent rear
     passing_d_magnitudes_m: [0.5, 0.6, 0.7, 0.8]
@@ -21,8 +21,8 @@ planner_node:
     pass_exit_gap_m: 0.95
     merge_enter_gap_m: -2.00
     merge_exit_gap_m: -1.50
-    engagement_enter_gap_m: 4.00
-    engagement_exit_gap_m: 4.50
+    engagement_enter_gap_m: 6.00   # 2026-12-20, sim team (was 4.00)
+    engagement_exit_gap_m: 6.50    # 2026-12-20, sim team (was 4.50)
     follow_enter_abs_d_m: 0.28
     follow_exit_abs_d_m: 0.28
     fast_transition_confirmation_s: 0.05
@@ -40,7 +40,8 @@ planner_node:
     treat_unknown_as_free: true
     friction_coeff: 1.0
     min_velocity_mps: 0.0
-    max_velocity_mps: 3.0  # Orin hardware cap for initial track testing
+    max_velocity_mps: 5.0  # 2026-12-20, sim team's overtaking test; was 3.0 ("Orin hardware cap for initial
+                           # track testing"; the stack team agreed to raise it). Never 3.0 against an opponent at 2.5 m/s or more
     max_accel_mps2: 5.0
     max_decel_mps2: 5.0
     overtake_speed_scale: 1.0  # 1.0 = same speed as FOLLOW
