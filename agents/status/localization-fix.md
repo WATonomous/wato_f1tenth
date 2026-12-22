@@ -1,6 +1,6 @@
 # Status: the `localization-fix` branch
 
-Where the car work on this branch stands, so the next agent can carry on. Last updated 2026-12-18.
+Where the car work on this branch stands, so the next agent can carry on. Last updated 2026-12-21.
 Trust git, the YAML and the bags over this file; update it when you change what it says.
 
 ## What the branch has (and `main` doesn't)
@@ -134,6 +134,33 @@ Stanley and the measured lags gives 20.3 s against 20.8 s for `-mu0475` (21.27 s
   events): side_beams and "gate off" passed PSE but failed E7 or the car. Scan-once + theta 0.05: E7 0/336 lost,
   PSE south-east 8/24 (from 24/24), rec-5 slide 0/8, rec-3 slide still 7/8. Next: drive it at 8 m/s, then 10.
 
+## PSE fifth floor, 19-21 December (`pse_fifth_floor_variation_1`)
+
+Chassis IMU gyro in the EKF (`c006a1f`), lidar shim 1.3 deg, scan-once particle filter. Full run list, bags and
+numbers: `runs/car-2026-12-19/sim_team_notes_2026-12-20.md` (git-ignored; on the CAR_BAGS stick).
+
+- **Gate 1 done:** 4 clean ccw runs at 8 m/s, each over 45 s, laps 31.3-31.5 s.
+
+**Stanley gain sets** (live `ros2 param set`; the YAML still has `k_h` 0.70, `k_e` 0.67, `k_ff` 0):
+
+| Set | Values | Best result |
+| --- | --- | --- |
+| S4 | `k_e` 0.85, `k_ff` 0.20, `k_yaw` 0.05 | ccw: 30.4 s at 8, **29.7-29.9 s at 10**, least weave (0.043) |
+| S5 | `k_h` 0.80, `k_e` 0.85, `k_ff` 0.15 | ccw 30.3 s at 10; cw 6.5 tight at the north-east S-bends |
+| S10 | S5 with `k_ff` 0.30, understeer 0.035 | **cw clean 6.5 to 10 m/s, 30.0 s at 10**; tightest spot the east hairpin (4.5, 5.3) |
+
+Not in the YAML yet: S4 was only driven ccw and S10 only cw.
+
+- **Overtaking** (frenet at the sim team's values, Stanley capped at 4 m/s, the "mule" Slash driven by hand):
+  about 18 clean passes on the long straight. Contacts came at the merge (the mule drops out of the scan alongside
+  and behind, so the car merges back with it ~1 m behind) and in the bends (first seen at 2-3 m).
+  `pass_merge_confirmation_grids` 3 is a candidate to raise; not tried.
+- **Stanley has no wrong-way stop:** turned round after a contact, it drove into the wall at full lock.
+- **LiDAR range on a low car:** the scan plane (~97 mm) passes under the mule's black glossy body (100-200 mm), so
+  it vanishes past ~4 m; a matte skirt to the floor makes it visible at 6 m.
+- **Camera:** images were off by mistake (`REALSENSE_MODE` unset = imu) from 20 Dec evening to overtaking run 3.
+  Set `REALSENSE_MODE=depth` whenever the recordings need images.
+
 ## Open problems
 
 **1. The last corner (s 100-108 m, just before the start/finish).** Braking into it from 5.6-5.8 m/s:
@@ -225,25 +252,21 @@ three dropped); level 1 fixed it. 2026-12-03 bags, all closed: `double_loop_test
 `recording_20261203_202422` (2.4 GB, 59.8 Hz), `multi_loop_closure` (8.1 GB, 59.5 Hz) and the 25 s
 test `vslam_zstd1_test_20261203`. About 1.1 GB per minute of recording.
 
-## Car state (last checked 2026-12-18)
+## Car state (last checked 2026-12-21)
 
-- Stack down. Checkout at `a854598` (Stanley with the grip cap built in the dev container); `world_modeling`
-  image built from `c245f3c` (pull and rebuild for `0798d77`). Installed `stanley_controller.yaml` caps 8 m/s (TEMP).
-  Disk 95% full (26 GB free); the 18 Dec bags are copied to the CAR_BAGS stick (verified).
-- Earlier (2026-12-13): `interfacing` and `infrastructure` images built from `415fa65`.
-- `watod-config.local.sh` holds the Stanley setup (`interfacing world_modeling action:dev`,
-  `CONTROLLER=stanley`, `TRACK=pse_fifth_floor_variation_1`, `DIRECTION=ccw`, `CHASSIS_IMU=true`, `CLAUDE_CODE=false`);
-  saved variants: `~/watod-config.local.sh.vslam_20261203`, `~/watod-config.local.sh.mapping_20261218`.
-- Not started since the merge: check the gamepad first (its topic is now `/hal/drive/teleop`). The action
-  dev container is gone: after `./watod up`, build in it with
-  `colcon build --packages-up-to stanley_controller frenet_planner pure_pursuit race_tracks mppi_cpp action_bringup --cmake-args -DCMAKE_BUILD_TYPE=Release`
-  (`action_bringup` needs `mppi_cpp` installed).
+- Stack down. Checkout at `c006a1f`, action built in the dev container (rebuild after any recreate).
+- `watod-config.local.sh`: `CONTROLLER=stanley`, `TRACK=pse_fifth_floor_variation_1`, **`DIRECTION=cw`**,
+  `LOCAL_PLANNER=none`, `REALSENSE=true`, `REALSENSE_MODE=depth`, `CHASSIS_IMU=true`.
+- Bags of 20-21 December are on the CAR_BAGS stick (verified by size); the power-cut overtaking run 4 is
+  reindexed on the stick only.
+- The mule's VESC settings: `~/vesc_configs_mule/` on the car.
 
 ## Car gotchas found in this work
 
 - All checkouts on the car share the `:local` image tags. Before `./watod up`, check which
   checkout built them: `docker inspect -f '{{index .Config.Labels "org.watonomous.mono_dir"}}' <image>`.
-- Bags are written by root: deleting one needs `sudo rm -rf`; renaming its folder works without it.
+- Bags are written by root: delete one with `docker exec -u root watod_wato-action_bringup_dev-1 rm -r /ws/bags/<dir>`
+  (stack up) or `sudo rm -rf`; renaming its folder works without either.
 - The car's host Python has no `mcap`: use `agents/scripts/bags/` (plain Python + numpy), piped over
   SSH. They also read bags left open by a power cut.
 - Unplugging a mounted USB stick leaves a broken `/mnt/usb` (`sudo umount -l /mnt/usb`); the stick
