@@ -69,11 +69,11 @@ In `action_bringup/config/{car,sim}/stanley_controller.yaml`:
 | `speed_limit_active` | true | true | apply `speed_limit` |
 | `speed_limit` | 10.0 | 5.0 | m/s |
 | `speed_lookahead_s` | 0.25 | 0.0 | s of driving to look ahead for the speed (0 = closest waypoint) |
-| `k_h` | 0.70 | 0.75 | heading gain |
-| `k_e` | 0.67 | 0.2 | cross-track gain |
+| `k_h` | 0.80 | 0.75 | heading gain |
+| `k_e` | 0.85 | 0.2 | cross-track gain |
 | `k_soft` | 0.5 | 0.5 | low-speed softener, m/s |
-| `k_ff` | 1.0 | 0.0 | curvature feedforward weight |
-| `understeer_rad_per_mps2` | 0.05 | 0.0 | rad lost per m/s² of sideways accel (measured 2026-12-18) |
+| `k_ff` | 0.30 | 0.0 | curvature feedforward weight |
+| `understeer_rad_per_mps2` | 0.035 | 0.0 | rad lost per m/s² of sideways accel (0.05 measured 2026-12-18; 0.035 drove better) |
 | `ff_lookahead_s` | 0.12 | 0.0 | s: the steering lag |
 | `k_yaw` | 0.0 | 0.0 | rad of steering per rad/s of extra yaw rate |
 | `gain_schedule_speed_mps` | 4.0 | 0.0 | m/s: `k_h` and `k_e` fall as 1/v above this (0 = off) |
@@ -186,9 +186,13 @@ the wall (2026-11-10 and 11). The car was capped at 5 m/s for a day; it is back 
 and particle filter fixes (`localization-fix`). If those don't hold, cap it at 5 again, or as a last
 resort brake more gently (`max_decel` 2.5 in `vesc.yaml`, with a raceline planned for it).
 
-### Reference setups (E7 fifth floor, CCW)
+### Reference setups
 
-**Current setup** (servo gain -0.84, commit `220c327`, 2026-12-15): `k_h` 0.70, `k_e` 0.67, `speed_limit` 10.0,
+**Current setup** (PSE fifth floor, 2026-12-21): set S10, `k_h` 0.80, `k_e` 0.85, `k_ff` 0.30, understeer 0.035,
+`k_yaw` 0, with the speed schedule and grip cap. Clean clockwise from 6.5 to 10 m/s, 30.0 s laps at 10. Driven clockwise
+only; counter-clockwise the best set was S4 (`k_h` 0.70, `k_e` 0.85, `k_ff` 0.20, understeer 0.05, `k_yaw` 0.05: 29.7-29.9 s).
+
+**E7 fifth floor, CCW** (servo gain -0.84, commit `220c327`, 2026-12-15): `k_h` 0.70, `k_e` 0.67, `speed_limit` 10.0,
 `speed_lookahead_s` 0.25, particle filter `laser_yaw_offset_deg` 1.5, `TRACK=e7_fifth_v3-mu0475` (20.95 s laps) or
 `e7_fifth_v3-mu0475-hairpin` (20.60 s lap). No hits; line offset above 7 m/s 0.07 m.
 

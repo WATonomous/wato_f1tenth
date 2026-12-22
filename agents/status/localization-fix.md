@@ -8,7 +8,7 @@ Trust git, the YAML and the bags over this file; update it when you change what 
 - **Localization:** `ackermann_ekf` is the odom source (`/hal/ekf_odom`, owns `odom -> base_link`);
   the particle filter reads `/hal/filter_scan` and has a braking gate (`localize.yaml`
   `braking_gate_*`: `skip` mode, from 6.0 m/s). The YAML comments hold the history of every value.
-- **Stanley** at 10 m/s, `k_h` 0.70, `k_e` 0.67 (with the new servo gain; 0.85 / 0.85 was unstable at speed), `speed_lookahead_s` 0.25 (0.4 until 2026-12-13); follows `/local_planner/path`
+- **Stanley** at 10 m/s, `k_h` 0.80, `k_e` 0.85, `k_ff` 0.30 (S10, 2026-12-21; 0.70 / 0.67 before), `speed_lookahead_s` 0.25 (0.4 until 2026-12-13); follows `/local_planner/path`
   while `/local_planner/active` is true (`2eb1dc2`). Reference setups to revert to:
   `src/action/stanley_controller/README.md`, "Reference setups".
 - **Frenet local planner** (`LOCAL_PLANNER=frenet`, teammates' work) and the costmap.
@@ -141,7 +141,7 @@ numbers: `runs/car-2026-12-19/sim_team_notes_2026-12-20.md` (git-ignored; on the
 
 - **Gate 1 done:** 4 clean ccw runs at 8 m/s, each over 45 s, laps 31.3-31.5 s.
 
-**Stanley gain sets** (live `ros2 param set`; the YAML still has `k_h` 0.70, `k_e` 0.67, `k_ff` 0):
+**Stanley gain sets** (tried live with `ros2 param set`; **S10 is the car YAML's default since 2026-12-21**, was `k_h` 0.70, `k_e` 0.67, `k_ff` 0):
 
 | Set | Values | Best result |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ numbers: `runs/car-2026-12-19/sim_team_notes_2026-12-20.md` (git-ignored; on the
 | S5 | `k_h` 0.80, `k_e` 0.85, `k_ff` 0.15 | ccw 30.3 s at 10; cw 6.5 tight at the north-east S-bends |
 | S10 | S5 with `k_ff` 0.30, understeer 0.035 | **cw clean 6.5 to 10 m/s, 30.0 s at 10**; tightest spot the east hairpin (4.5, 5.3) |
 
-Not in the YAML yet: S4 was only driven ccw and S10 only cw.
+S10 was only driven cw and S4 only ccw: drive S10 ccw before relying on it there (S4 is the fallback).
 
 - **Overtaking** (frenet at the sim team's values, Stanley capped at 4 m/s, the "mule" Slash driven by hand):
   about 18 clean passes on the long straight. Contacts came at the merge (the mule drops out of the scan alongside
