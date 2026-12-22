@@ -113,6 +113,7 @@ Read `agents/architecture.md` first for anything non-trivial. Then pick what fit
 | `agents/workflows/update-legacy-branch.md` | You are bringing an old-layout branch onto the new layout |
 | `agents/workflows/debug-mppi.md` | You are working on MPPI or the opponent predictor |
 | `agents/workflows/raceline.md` | You make or fix a raceline, or need more margin from the track edges |
+| `agents/workflows/recon-lanes.md` | You film a track for 3D reconstruction: the car drives the inner edge, centre and outer edge itself |
 | `agents/workflows/ml-data.md` | You work on datasets, annotation or perception model training (`tools/`) |
 | `agents/workflows/watcloud.md` | You use the WATcloud cluster: access, free GPUs, jobs, storage |
 | `agents/status/localization-fix.md` | You carry on the `localization-fix` car work: localization, Stanley + Frenet, lap speed, cuVSLAM bags |

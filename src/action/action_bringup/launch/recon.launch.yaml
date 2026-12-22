@@ -1,0 +1,54 @@
+---
+# recon.launch.yaml
+# Drives a track's reconstruction lanes in one go: inner edge, centre, outer edge, a pause between them.
+# Run it instead of action.launch.yaml; needs tracks/<TRACK>/recon_lanes.csv (agents/workflows/recon-lanes.md).
+# The controller and local planner are the normal ones, fed the lanes instead of the raceline.
+
+launch:
+  - arg:
+      name: platform
+      default: "$(env PLATFORM sim)"
+      description: "car or sim"
+
+  - arg:
+      name: track
+      default: "$(env TRACK)"
+      description: "a folder in race_tracks/tracks with a recon_lanes.csv"
+
+  - arg:
+      name: controller
+      default: "stanley"
+      description: "a file name in launch/controllers/ (without .launch.yaml)"
+
+  - arg:
+      name: local_planner
+      default: "frenet"
+      description: "steers around what is not on the map; needs LOCAL_PLANNER set for world_modeling's costmap. none = off"
+
+  - node:
+      pkg: recon_lanes
+      exec: recon_lanes_node
+      name: recon_lanes
+      output: screen
+      param:
+        - from: "$(find-pkg-share action_bringup)/config/$(var platform)/recon_lanes.yaml"
+        - name: lanes_file
+          value: "$(find-pkg-share race_tracks)/tracks/$(var track)/recon_lanes.csv"
+        - name: use_local_planner
+          value: "$(eval '\"$(var local_planner)\" != \"none\"')"
+
+  - group:
+      - set_remap: {from: "/global_planner/path", to: "/recon/path"}
+      - set_remap: {from: "/global_planner/reference_track", to: "/recon/reference_track"}
+      - include:
+          file: "$(find-pkg-share action_bringup)/launch/local_planners/$(var local_planner).launch.yaml"
+          arg:
+            - {name: platform, value: "$(var platform)"}
+            - {name: config_dir, value: "$(find-pkg-share action_bringup)/config/$(var platform)"}
+            - {name: local_planner, value: "$(var local_planner)"}
+      - include:
+          file: "$(find-pkg-share action_bringup)/launch/controllers/$(var controller).launch.yaml"
+          arg:
+            - {name: platform, value: "$(var platform)"}
+            - {name: config_dir, value: "$(find-pkg-share action_bringup)/config/$(var platform)"}
+            - {name: local_planner, value: "$(var local_planner)"}

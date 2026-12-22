@@ -15,6 +15,7 @@ tracks/<name>/
   raceline_ccw.csv         counter-clockwise (DIRECTION=ccw)      } written by the raceline generator
   raceline_cw.csv          clockwise (DIRECTION=cw)               } (make_raceline.py --export)
   raceline_mppi*.csv       optional: MPPI's own format, same naming; only tracks with one can run CONTROLLER=mppi
+  recon_lanes.csv          optional: inner edge, centre and outer edge lanes for filming the track (agents/workflows/recon-lanes.md)
   track_info.yaml          generated tracks: default direction, lap time and top speed per direction, car profile
 ```
 

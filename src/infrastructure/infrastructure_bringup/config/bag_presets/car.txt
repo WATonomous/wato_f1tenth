@@ -35,6 +35,10 @@
 /local_planner/active
 /local_planner/debug/decision
 
+# Reconstruction lanes (only with recon.launch.yaml): the lane being driven, and when each starts and ends
+/recon/path
+/recon/status
+
 # VESC and gamepad
 /sensors/core
 /sensors/servo_position_command

@@ -16,6 +16,7 @@
   <exec_depend>mppi_cpp</exec_depend>
   <exec_depend>frenet_planner</exec_depend>
   <exec_depend>race_tracks</exec_depend>
+  <exec_depend>recon_lanes</exec_depend>
 
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>python3-yaml</test_depend>

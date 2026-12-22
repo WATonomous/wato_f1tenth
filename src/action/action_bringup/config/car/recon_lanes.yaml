@@ -1,0 +1,17 @@
+# recon_lanes (car values), started by launch/recon.launch.yaml: agents/workflows/recon-lanes.md
+/**:
+  ros__parameters:
+    lanes: ["inner", "center", "outer"]   # driven in this order; list one to redo just that lane
+    speed_mps: 1.0            # slower on its own in the tightest bends; up to about 2.0
+    pause_s: 5.0              # s standing still between two lanes
+    blend_m: 5.0              # m to move over to the next lane (longer where a bend needs it)
+
+    # steering a bend needs = wheelbase * curvature + understeer * sideways accel, kept under max_steer
+    wheelbase: 0.324
+    understeer_rad_per_mps2: 0.05
+    max_steer_rad: 0.31       # full lock is 0.35
+
+    odom_topic: "/hal/localization/odom"   # pose
+    speed_topic: "/hal/odom"               # speed
+    dead_man_topic: "/hal/dead_man_switch"
+    pose_timeout_s: 0.5
