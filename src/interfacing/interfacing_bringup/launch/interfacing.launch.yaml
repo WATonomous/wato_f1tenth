@@ -54,6 +54,11 @@ launch:
       description: "Start the INA226 I2C 4S Jetson battery monitor (/hal/jetson_battery)"
 
   - arg:
+      name: chassis_imu
+      default: "$(env CHASSIS_IMU false)"
+      description: "Start the PhidgetSpatial chassis IMU on USB (/hal/imu_chassis); car only"
+
+  - arg:
       name: imu
       default: "$(env IMU auto)"
       description: >-
@@ -214,6 +219,7 @@ launch:
       output: screen
       param:
         - from: "$(find-pkg-share teleop_utils)/config/joypad_config.yaml"
+        - from: "$(var config_dir)/joypad.yaml"
 
   # Foxglove teleop panel: /cmd_vel -> /hal/drive/keyboard (separate from TELEOP=keyboard)
   - node:
@@ -257,3 +263,42 @@ launch:
       remap:
         - from: /camera/camera/imu
           to: "$(var realsense_imu_topic)"
+
+  # Chassis IMU: PhidgetSpatial Precision 3/3/3 (MOT0110, 20 g) on USB, taped low near the middle
+  # of the chassis. A second IMU for the sim team: the RealSense on its 15 cm mount shows twice the
+  # model's roll and pitch. Raw accel + gyro on /hal/imu_chassis; no onboard fusion, so the
+  # magnetometer (next to the motor) is never used. It zeroes its gyro at start: keep the car still.
+  - group:
+      if: "$(eval '\"$(var platform)\" == \"car\" and \"$(var chassis_imu)\".lower() == \"true\"')"
+      children:
+        # base_link (rear axle) -> imu_chassis, measured 2026-12-19 after the IMU was moved: 135 mm
+        # forward of the rear axle and 25 mm right (lidar is x 0.27, z 0.11). Height (2026-12-20, car on
+        # its wheels, packs in): board 25 mm above the floor, rear axle 34 mm, so z -0.009. Axes checked
+        # 2026-12-19 (gravity at rest, nose raised 15 deg): IMU x = car right, y = car back, z = down
+        # (mounted upside down): 180 deg about (1, -1, 0).
+        - node:
+            pkg: tf2_ros
+            exec: static_transform_publisher
+            name: static_baselink_to_imu_chassis
+            args: "--x 0.135 --y -0.025 --z -0.009 --qx 0.70710678 --qy -0.70710678 --qz 0.0 --qw 0.0 --frame-id base_link --child-frame-id imu_chassis"
+        - node_container:
+            pkg: rclcpp_components
+            exec: component_container
+            name: chassis_imu_container
+            namespace: ""
+            output: screen
+            composable_node:
+              - pkg: phidgets_spatial
+                plugin: phidgets::SpatialRosI
+                name: chassis_imu
+                param:
+                  - from: "$(var config_dir)/chassis_imu.yaml"
+                remap:
+                  - from: imu/data_raw
+                    to: /hal/imu_chassis
+                  - from: imu/mag
+                    to: /hal/imu_chassis/mag
+                  - from: imu/is_calibrated
+                    to: /hal/imu_chassis/is_calibrated
+                  - from: imu/calibrate
+                    to: /hal/imu_chassis/calibrate

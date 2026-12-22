@@ -113,7 +113,7 @@
 # export CONTROLLER="pure_pursuit"
 
 ## Local planner in the action module: a file name in action_bringup/launch/local_planners/
-## (none). DEFAULT = "none"
+## (none, frenet). Setting one also starts the costmap in world_modeling. DEFAULT = "none"
 # export LOCAL_PLANNER="none"
 
 ## Teleop input: gamepad or keyboard. DEFAULT = "gamepad"
@@ -148,6 +148,10 @@
 ## Start the INA226 I2C 4S Jetson battery monitor (/hal/jetson_battery on /dev/i2c-7).
 ## DEFAULT = "false"
 # export JETSON_BATTERY="true"
+
+## Start the PhidgetSpatial chassis IMU on USB (/hal/imu_chassis), a second IMU for the sim team.
+## DEFAULT = "false"
+# export CHASSIS_IMU="true"
 
 ## Topic preset for `watod bag record` with no topics given (infrastructure_bringup/config/
 ## bag_presets/<name>.txt). DEFAULT = the platform: "car" or "sim" (on the car with REALSENSE_MODE

@@ -1,0 +1,4 @@
+# Gamepad settings that differ per platform, loaded after teleop_utils/config/joypad_config.yaml
+/**:
+  ros__parameters:
+    steering_gain: 0.5236   # rad at full stick (AutoDRIVE's steering limit)

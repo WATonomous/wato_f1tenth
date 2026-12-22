@@ -58,6 +58,65 @@ Stanley_Controller_Node::Stanley_Controller_Node() : Node("stanley_controller_no
         current_velocity = msg->twist.twist.linear.x;
     }
 );
+    if (!yaw_rate_topic.empty()) {
+        yaw_rate_sub_ = this->create_subscription<nav_msgs::msg::Odometry>(
+            yaw_rate_topic, 10,
+            [this](const nav_msgs::msg::Odometry::SharedPtr msg) {
+                yaw_rate_ = msg->twist.twist.angular.z;
+                last_yaw_rate_rx_ = this->now();
+            });
+    }
+
+    //gains can change while it runs: ros2 param set /stanley_controller_node k_yaw 0.1
+    param_cb_ = this->add_on_set_parameters_callback(
+        [this](const std::vector<rclcpp::Parameter>& params) {
+            rcl_interfaces::msg::SetParametersResult res;
+            res.successful = true;
+            for (const auto& q : params) {
+                const std::string& name = q.get_name();
+                double* target = name == "k_h" ? &k_h : name == "k_e" ? &k_e : name == "k_ff" ? &k_ff
+                               : name == "k_yaw" ? &k_yaw : name == "understeer_rad_per_mps2" ? &understeer
+                               : name == "ff_lookahead_s" ? &ff_lookahead_s : name == "speed_limit" ? &speed_limit
+                               : name == "gain_schedule_speed_mps" ? &gain_speed
+                               : name == "gain_schedule_min" ? &gain_min
+                               : name == "max_lateral_accel_mps2" ? &max_lat_accel
+                               : nullptr;
+                if (!target) continue;
+                if (q.get_type() != rclcpp::ParameterType::PARAMETER_DOUBLE || q.as_double() < 0.0) {
+                    res.successful = false;
+                    res.reason = name + " must be a double >= 0";
+                    return res;
+                }
+                *target = q.as_double();
+                RCLCPP_WARN(this->get_logger(), "live change: %s = %.3f", name.c_str(), *target);
+            }
+            return res;
+        });
+
+    //local planner (LOCAL_PLANNER set): follow /local_planner/path while /local_planner/active is
+    //true and the path is fresh, else the global path (agents/workflows/add-controller.md)
+    if (use_local_planner) {
+        tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
+        tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
+
+        local_active_sub_ = this->create_subscription<std_msgs::msg::Bool>(
+            local_active_topic, latched_qos,
+            [this](const std_msgs::msg::Bool::SharedPtr msg) {
+                local_active_ = msg->data;
+                if (!local_active_) {
+                    current_local_path.poses.clear();
+                }
+            });
+        local_path_sub_ = this->create_subscription<nav_msgs::msg::Path>(
+            local_path_topic, 10,
+            [this](const nav_msgs::msg::Path::SharedPtr msg) {
+                received_local_path = *msg;
+                local_path_pending_ = true;
+                local_path_rx_ = this->now();
+            });
+        RCLCPP_INFO(this->get_logger(), "local planner on: %s while %s is true",
+                    local_path_topic.c_str(), local_active_topic.c_str());
+    }
     control_loop_timer = this->create_wall_timer(
         std::chrono::duration<double>(1.0 / control_rate_hz),
         [this]() {
@@ -70,7 +129,23 @@ void Stanley_Controller_Node::control_timer_callback() {
 
     update_controller_state();
 
-    const bool have_path = !current_global_path.poses.empty();
+    //which path to follow this tick: the local planner's while it is usable, else the global one
+    bool follow_local = false;
+    if (use_local_planner) {
+        update_local_path_in_map();
+        follow_local = local_path_usable();
+        if (follow_local != following_local_) {
+            RCLCPP_INFO(this->get_logger(), "following the %s path", follow_local ? "local" : "global");
+            if (!follow_local) {
+                closest_idx_initialized_ = false;   //re-find our place on the global path
+            }
+            following_local_ = follow_local;
+        }
+    }
+    const nav_msgs::msg::Path& path = follow_local ? current_local_path : current_global_path;
+    const bool closed = !follow_local;
+
+    const bool have_path = !path.poses.empty();
 
     const bool pose_fresh = last_pose_rx_.nanoseconds() != 0 &&
                             (this->now() - last_pose_rx_).seconds() <= pose_timeout_s;
@@ -86,7 +161,7 @@ void Stanley_Controller_Node::control_timer_callback() {
     } else if (!have_path) {
 
         RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
-                             "no waypoints in global path while in GLOBAL_FOLLOW state");
+                             "no waypoints to follow (no global path yet) while armed");
         controls_pub_->publish(dead_stop());
 
     } else if (!pose_fresh || pose_lost_) {
@@ -105,13 +180,13 @@ void Stanley_Controller_Node::control_timer_callback() {
     } else {
 
         //apply the stanley control law
-        controls_pub_->publish(calculate_control());
+        controls_pub_->publish(calculate_control(path, closed));
 
     }
 
     //publish viz whether or not we're actively driving
     if (enable_debug_vis && have_path && tick_++ % vis_every_n_ == 0) {
-        publish_debug_vis(current_pose.pose.pose,
+        publish_debug_vis(path, closed, current_pose.pose.pose,
                           last_closest_idx_,
                           last_cross_track_error_,
                           last_heading_error_,
@@ -135,7 +210,7 @@ void Stanley_Controller_Node::update_controller_state() {
 
 }
 
-ackermann_msgs::msg::AckermannDriveStamped Stanley_Controller_Node::calculate_control() {
+ackermann_msgs::msg::AckermannDriveStamped Stanley_Controller_Node::calculate_control(const nav_msgs::msg::Path& path, bool closed) {
 
     //current pose and speed
     stanley::State s;
@@ -143,6 +218,9 @@ ackermann_msgs::msg::AckermannDriveStamped Stanley_Controller_Node::calculate_co
     s.y     = current_pose.pose.pose.position.y;
     s.yaw   = extractYaw(current_pose.pose.pose.orientation);
     s.speed = current_velocity;
+    if (!yaw_rate_topic.empty() && (this->now() - last_yaw_rate_rx_).seconds() < 0.1) {
+        s.yaw_rate = yaw_rate_;   //stale or missing: NaN, so no damping
+    }
 
     stanley::Params p;
     p.k_h                = k_h;
@@ -153,12 +231,21 @@ ackermann_msgs::msg::AckermannDriveStamped Stanley_Controller_Node::calculate_co
     p.speed_limit_active = speed_limit_enable;
     p.speed_limit        = speed_limit;
     p.speed_lookahead_s  = speed_lookahead_s;
+    p.closed             = closed;
+    p.k_ff               = k_ff;
+    p.understeer         = understeer;
+    p.ff_lookahead_s     = ff_lookahead_s;
+    p.k_yaw              = k_yaw;
+    p.gain_speed         = gain_speed;
+    p.gain_min           = std::min(gain_min, 1.0);
+    p.max_lat_accel      = max_lat_accel;
 
-    //find closest waypoint to front axle, then apply the control law (stanley.cpp)
+    //find closest waypoint to front axle, then apply the control law (stanley.cpp). The global
+    //raceline uses the windowed search; the short local path is scanned whole every tick
     double front_x, front_y;
     stanley::front_axle(s, wheelbase, front_x, front_y);
-    size_t closest_idx = find_closest_point(front_x, front_y);
-    const stanley::Result r = stanley::compute(s, current_global_path, closest_idx, p);
+    size_t closest_idx = closed ? find_closest_point(front_x, front_y) : find_closest_in(path, front_x, front_y);
+    const stanley::Result r = stanley::compute(s, path, closest_idx, p);
 
     //stash for debug viz
     last_closest_idx_       = closest_idx;
@@ -169,8 +256,9 @@ ackermann_msgs::msg::AckermannDriveStamped Stanley_Controller_Node::calculate_co
     last_steering_cmd_      = r.steering;
 
     RCLCPP_INFO_THROTTLE(this->get_logger(), *this->get_clock(), 500,
-        "heading_err=%.3f, cte=%.3f, steer=%.3f, speed=%.2f, idx=%zu",
-        r.heading_error, r.cte, r.steering, r.speed, closest_idx);
+        "%s heading_err=%.3f, cte=%.3f, gain=%.2f, ff=%.3f, yaw=%.3f, steer=%.3f (cap %.3f), speed=%.2f, idx=%zu",
+        closed ? "global" : "local", r.heading_error, r.cte, r.gain_factor, r.ff_term, r.yaw_term, r.steering, r.steer_cap, r.speed,
+        closest_idx);
 
     ackermann_msgs::msg::AckermannDrive drive;
     drive.steering_angle = r.steering;
@@ -239,6 +327,70 @@ size_t Stanley_Controller_Node::find_closest_point(double x, double y) {
 
 }
 
+size_t Stanley_Controller_Node::find_closest_in(const nav_msgs::msg::Path& path, double x, double y) {
+
+    size_t best_idx = 0;
+    double best = std::numeric_limits<double>::max();
+    for (size_t i = 0; i < path.poses.size(); i++) {
+        const double d = std::hypot(x - path.poses[i].pose.position.x, y - path.poses[i].pose.position.y);
+        if (d < best) { best = d; best_idx = i; }
+    }
+    return best_idx;
+
+}
+
+void Stanley_Controller_Node::update_local_path_in_map() {
+
+    if (!local_path_pending_) return;
+
+    //already in the map frame (or empty): use it as it is
+    if (received_local_path.poses.empty() || received_local_path.header.frame_id == global_frame_id ||
+        received_local_path.header.frame_id.empty()) {
+        current_local_path = received_local_path;
+        current_local_path.header.frame_id = global_frame_id;
+        stanley::drop_duplicate_points(current_local_path.poses);
+        local_path_pending_ = false;
+        return;
+    }
+
+    //the planner stamps the path with the pose it planned from: transform at that time, or at the
+    //latest transform if that time isn't in the buffer
+    geometry_msgs::msg::TransformStamped t;
+    try {
+        t = tf_buffer_->lookupTransform(global_frame_id, received_local_path.header.frame_id,
+                                        tf2_ros::fromMsg(received_local_path.header.stamp));
+    } catch (const tf2::TransformException&) {
+        try {
+            t = tf_buffer_->lookupTransform(global_frame_id, received_local_path.header.frame_id,
+                                            tf2::TimePointZero);
+        } catch (const tf2::TransformException& ex) {
+            RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
+                                 "local path not transformed to %s yet: %s", global_frame_id.c_str(), ex.what());
+            return;   //stays pending; tried again next tick
+        }
+    }
+
+    tf2::Transform tr;
+    tf2::fromMsg(t.transform, tr);
+    current_local_path = received_local_path;
+    current_local_path.header.frame_id = global_frame_id;
+    for (auto& pose : current_local_path.poses) {
+        const tf2::Vector3 v = tr * tf2::Vector3(pose.pose.position.x, pose.pose.position.y, 0.0);
+        pose.pose.position.x = v.x();
+        pose.pose.position.y = v.y();   //z keeps the speed
+    }
+    stanley::drop_duplicate_points(current_local_path.poses);
+    local_path_pending_ = false;
+
+}
+
+bool Stanley_Controller_Node::local_path_usable() {
+
+    if (!local_active_ || current_local_path.poses.size() < 2) return false;
+    return local_path_rx_.nanoseconds() != 0 && (this->now() - local_path_rx_).seconds() <= local_path_timeout_s;
+
+}
+
 double Stanley_Controller_Node::extractYaw(const geometry_msgs::msg::Quaternion &quat) {
 
     tf2::Quaternion q(quat.x, quat.y, quat.z, quat.w);
@@ -272,7 +424,10 @@ void Stanley_Controller_Node::init_parameters() {
     this->declare_parameter<std::string>("ackermann_control_topic", "/hal/drive/autonomy");
     this->declare_parameter<std::string>("odom_topic", "/hal/localization/odom");
     this->declare_parameter<std::string>("speed_topic", "/hal/odom");
-    
+    this->declare_parameter<std::string>("local_path_topic", "/local_planner/path");
+    this->declare_parameter<std::string>("local_active_topic", "/local_planner/active");
+    this->declare_parameter<bool>("use_local_planner", false);   //the launch file sets it from LOCAL_PLANNER
+    this->declare_parameter<double>("local_path_timeout_s", 0.5);
 
     this->declare_parameter<std::string>("global_frame_id", "map");
     this->declare_parameter<std::string>("local_frame_id", "base_link");
@@ -296,6 +451,15 @@ void Stanley_Controller_Node::init_parameters() {
     this->declare_parameter<double>("closest_point_recovery_dist", 2.0);
     this->declare_parameter<double>("pose_timeout_s", 0.5);
     this->declare_parameter<double>("speed_lookahead_s");   //differs between car and sim: no default
+    //feedforward and yaw damping: 0 / "" = off, plain Stanley (agents: config/car/stanley_controller.yaml)
+    this->declare_parameter<double>("k_ff", 0.0);
+    this->declare_parameter<double>("understeer_rad_per_mps2", 0.0);
+    this->declare_parameter<double>("ff_lookahead_s", 0.0);
+    this->declare_parameter<double>("k_yaw", 0.0);
+    this->declare_parameter<std::string>("yaw_rate_topic", "");
+    this->declare_parameter<double>("gain_schedule_speed_mps", 0.0);   //0 = constant k_h and k_e
+    this->declare_parameter<double>("gain_schedule_min", 0.35);
+    this->declare_parameter<double>("max_lateral_accel_mps2", 0.0);    //0 = no grip cap on the steering
 
     //init parameters
     global_path_topic       = this->get_parameter("global_path_topic").as_string();
@@ -303,7 +467,10 @@ void Stanley_Controller_Node::init_parameters() {
     ackermann_control_topic = this->get_parameter("ackermann_control_topic").as_string();
     odom_topic              = this->get_parameter("odom_topic").as_string();
     speed_topic             = this->get_parameter("speed_topic").as_string();
-   
+    local_path_topic        = this->get_parameter("local_path_topic").as_string();
+    local_active_topic      = this->get_parameter("local_active_topic").as_string();
+    use_local_planner       = this->get_parameter("use_local_planner").as_bool();
+    local_path_timeout_s    = this->get_parameter("local_path_timeout_s").as_double();
 
     global_frame_id = this->get_parameter("global_frame_id").as_string();
     local_frame_id  = this->get_parameter("local_frame_id").as_string();
@@ -324,6 +491,17 @@ void Stanley_Controller_Node::init_parameters() {
     closest_point_recovery_dist_ = this->get_parameter("closest_point_recovery_dist").as_double();
     pose_timeout_s               = this->get_parameter("pose_timeout_s").as_double();
     speed_lookahead_s            = this->get_parameter("speed_lookahead_s").as_double();
+    k_ff                         = this->get_parameter("k_ff").as_double();
+    understeer                   = this->get_parameter("understeer_rad_per_mps2").as_double();
+    ff_lookahead_s               = this->get_parameter("ff_lookahead_s").as_double();
+    k_yaw                        = this->get_parameter("k_yaw").as_double();
+    yaw_rate_topic               = this->get_parameter("yaw_rate_topic").as_string();
+    gain_speed                   = this->get_parameter("gain_schedule_speed_mps").as_double();
+    gain_min                     = this->get_parameter("gain_schedule_min").as_double();
+    max_lat_accel                = this->get_parameter("max_lateral_accel_mps2").as_double();
+    if (k_yaw > 0.0 && yaw_rate_topic.empty()) {
+        RCLCPP_WARN(this->get_logger(), "k_yaw is set but yaw_rate_topic is empty: no yaw damping");
+    }
 
     //validate: these divide, size a timer or bound a loop, so <= 0 would crash or hang the node
     auto require_positive = [this](const char* name, double value) {
@@ -337,6 +515,7 @@ void Stanley_Controller_Node::init_parameters() {
     require_positive("closest_point_window", static_cast<double>(window));
     require_positive("closest_point_recovery_dist", closest_point_recovery_dist_);
     require_positive("pose_timeout_s", pose_timeout_s);
+    require_positive("local_path_timeout_s", local_path_timeout_s);
     if (speed_lookahead_s < 0.0) {
         RCLCPP_FATAL(this->get_logger(), "parameter speed_lookahead_s must be >= 0 (got %g)", speed_lookahead_s);
         throw std::invalid_argument("stanley_controller: speed_lookahead_s must be >= 0");
@@ -377,7 +556,9 @@ void Stanley_Controller_Node::publish_debug_path() {
 
 }
 
-void Stanley_Controller_Node::publish_debug_vis(const geometry_msgs::msg::Pose& base_link_pose,
+void Stanley_Controller_Node::publish_debug_vis(const nav_msgs::msg::Path& path,
+                                                bool closed,
+                                                const geometry_msgs::msg::Pose& base_link_pose,
                                                 size_t closest_idx,
                                                 double cross_track_error,
                                                 double heading_error,
@@ -403,15 +584,19 @@ void Stanley_Controller_Node::publish_debug_vis(const geometry_msgs::msg::Pose& 
     const double fy = base_link_pose.position.y + wheelbase * std::sin(yaw);
 
     double cx = 0, cy = 0, tx = 1, ty = 0;
-    const auto& poses = current_global_path.poses;
+    const auto& poses = path.poses;
     if (closest_idx < poses.size()) {
         cx = poses[closest_idx].pose.position.x;
         cy = poses[closest_idx].pose.position.y;
         //wrap the same way calculate_control does, so the tangent arrow
-        //matches what the controller is actually using at loop closure
-        size_t next = (closest_idx + 1) % poses.size();
-        tx = poses[next].pose.position.x - cx;
-        ty = poses[next].pose.position.y - cy;
+        //matches what the controller is actually using at loop closure (an open path doesn't wrap)
+        size_t from = closest_idx;
+        size_t next = closed ? (closest_idx + 1) % poses.size() : std::min(closest_idx + 1, poses.size() - 1);
+        if (next == from && from > 0) {
+            from = from - 1;   //last point of an open path: the tangent of its last segment
+        }
+        tx = poses[next].pose.position.x - poses[from].pose.position.x;
+        ty = poses[next].pose.position.y - poses[from].pose.position.y;
         double n = std::hypot(tx, ty);
         if (n > 1e-6) { tx /= n; ty /= n; }
     }
@@ -517,7 +702,8 @@ void Stanley_Controller_Node::publish_debug_vis(const geometry_msgs::msg::Pose& 
         m.color.r = m.color.g = m.color.b = 1.0; m.color.a = 1.0;
         char buf[160];
         std::snprintf(buf, sizeof(buf),
-                      "cte=%+.2fm\ndelta=%+.1fdeg\nv=%.2fm/s idx=%zu",
+                      "%s cte=%+.2fm\ndelta=%+.1fdeg\nv=%.2fm/s idx=%zu",
+                      closed ? "global" : "local",
                       cross_track_error,
                       steering_cmd * 180.0 / M_PI,
                       velocity, closest_idx);

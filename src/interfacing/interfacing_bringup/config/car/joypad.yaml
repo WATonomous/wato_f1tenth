@@ -1,0 +1,6 @@
+# Gamepad settings that differ per platform, loaded after teleop_utils/config/joypad_config.yaml
+/**:
+  ros__parameters:
+    # rad at full stick: the car's real full lock. Same servo travel and feel as the 0.5236 used with the old
+    # servo gain (vesc.yaml steering_angle_to_servo_gain, 2026-12-13)
+    steering_gain: 0.35

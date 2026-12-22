@@ -8,6 +8,9 @@
     ackermann_control_topic: "/hal/drive/autonomy"
     odom_topic:              "/hal/localization/odom"  # pose
     speed_topic:             "/hal/odom"               # speed
+    local_path_topic:        "/local_planner/path"     # followed while active and fresh (LOCAL_PLANNER set)
+    local_active_topic:      "/local_planner/active"
+    local_path_timeout_s:    0.5                       # s: older local path -> back to the global path
 
     # ---- frames ----
     global_frame_id: "map"        # markers + path live here
@@ -15,27 +18,77 @@
 
     # ---- speed ----
     speed_limit_active: true
-    # m/s hard cap. 5.0 since 2026-11-11: at 9 m/s the car brakes hard into the e7 bottom-hallway
-    # corner, the nose dives, the lidar sees the floor ahead and localization lags into the wall.
-    # Raise only after the lidar is tilted up (or the scan otherwise fixed) and re-tested.
-    speed_limit: 5.0
-    speed_lookahead_s: 0.4       # s: command the slowest path speed within this much driving ahead (0 = closest waypoint)
+    # m/s hard cap. Back to 10 (2026-11-12) to test the EKF + particle filter fixes for the localization
+    # lag under hard braking at the e7 bottom-hallway corner. If they don't fix it, drop back to 5.0.
+    # speed_limit: 5.0   # 2026-11-11 to 2026-11-12
+    speed_limit: 10.0
+    # s: command the slowest path speed within this much driving ahead (0 = closest waypoint)
+    # speed_lookahead_s: 0.4     # until 2026-12-13: braked early, 2.5 s a lap lost. The wheel lags the command by 0.12 s
+    speed_lookahead_s: 0.25
 
     # ---- steering physics ----
-    max_steering_angle: 0.52   # rad (~30 deg). Physical limit - don't raise past the car's real max.
+    max_steering_angle: 0.35   # rad (~20 deg): real full lock (0.52 until 2026-12-13, with the old servo gain in vesc.yaml)
     wheelbase:          0.324  # m, front-to-rear axle. Verify against the actual car / URDF.
 
     # ---- Stanley gains (the main tuning knobs) ----
     # k_h : heading gain - how hard it corrects pointing the wrong way.
     #        understeers / turns too late -> raise.   whips wheel too hard -> lower.
-    k_h: 0.95
+    # k_h: 0.95   # until 2026-12-01
+    # k_h: 1.05   # 2026-12-01, with the old servo gain: 0.70 at the wheels
+    # k_h: 0.85   # 2026-12-13, one lap: unstable above 5 m/s. Braking into two corners the steering swung lock to lock
+    #   (yaw +-3.6 rad/s, steer -> yaw lag 0.14 s) and the car hit the left side at s 86 m (bag 20261213_204641)
+    # k_h: 0.70   # 2026-12-13 to 2026-12-21, with the corrected servo gain
+    k_h: 0.80     # 2026-12-21, set S10 (sim team): clean cw from 6.5 to 10 m/s on pse_fifth_floor_variation_1, 30.0 s laps at 10
     # k_e : cross-track gain - how hard it pulls back onto the line.
     #        drifts off and stays off -> raise.   weaves on straights -> lower.
-    k_e: 0.7
+    # k_e: 0.7    # until 2026-12-01: held the R 1.27 m corner 0.46 m outside the line (bags 20261130_210652, 20261201_191028)
+    # k_e: 1.0    # 2026-12-01, with the old servo gain: 0.67 at the wheels, no weave at 10 m/s
+    # k_e: 0.85   # 2026-12-13, with k_h 0.85: see there
+    # k_e: 0.67   # 2026-12-13 to 2026-12-21
+    k_e: 0.85     # 2026-12-21, S10 (with the speed schedule below, 0.85 no longer weaves at speed)
     # k_soft : low-speed softener in the CTE term.
     #        twitchy at crawl / just after arming -> raise (->1.0).
     #        leave at 0.5 unless you see that specific symptom.
     k_soft: 0.5
+
+    # ---- feedforward and yaw damping (2026-12-18) ----
+    # Two spins at 8.7 and 7.7 m/s on pse_fifth_floor_variation_1 (bags 20261218_213123, _215303): a ~1 Hz
+    # weave on the straight grew until a swing to +0.25..0.32 rad let the rear go. Plain Stanley only reacts
+    # once the car is off the line, so it also turns in late in tight bends.
+    # k_ff : steering the path's bend needs, k_ff * curvature * (wheelbase + understeer * v^2). 0 = off.
+    # k_ff: 1.0   # 2026-12-18, first try: no better at 6.5 m/s; 0.6 with k_yaw 0.2 at 10: one clean 29.34 s lap
+    # k_ff: 0.0   # 2026-12-18 to 2026-12-21: off while the speed schedule was tested on its own
+    k_ff: 0.30    # 2026-12-21, S10. 0.15 (S5) cut the north-east S-bends cw to -0.04 m from the drawn edge
+    # understeer : rad the car loses per m/s^2 of sideways accel. Fitted 2026-12-18 from the 15 Dec circle
+    #   tests and the pse_fifth_floor runs (full-lock radius 1.06 m at 1.4 m/s, 1.34 at 2.1, 2.0-2.4 at 3.0);
+    #   the raceline generator's steer_model uses the same number.
+    # understeer_rad_per_mps2: 0.05   # fitted value, 2026-12-18 to 2026-12-21
+    understeer_rad_per_mps2: 0.035    # 2026-12-21, S10 (also used by the grip cap below)
+    ff_lookahead_s: 0.12     # s: the wheel lags the command by 0.10-0.14 s
+    # k_yaw : rad of steering per rad/s of yaw beyond what the path asks (speed * curvature). Damps the weave
+    #   and countersteers as soon as the rear starts to go. Too high -> sluggish turn-in. 0 = off.
+    #   Live: ros2 param set /stanley_controller_node k_yaw 0.15 (also k_h, k_e, k_ff, speed_limit)
+    # k_yaw: 0.10   # 2026-12-18: no better than 0. 0.20 made the weave faster and bigger (0.6 s swings, steer
+    #   rms 0.18 rad at 8-9.6 m/s, bag 20261218_220229): with the 0.12 s steering lag it drives the weave
+    k_yaw: 0.0
+    yaw_rate_topic: "/hal/ekf_odom"   # EKF yaw rate, 100 Hz, matches the chassis gyro (corr 0.99)
+
+    # ---- speed schedule for k_h and k_e (2026-12-18) ----
+    # Above gain_schedule_speed_mps both gains fall as 1/v, down to gain_schedule_min. The weave at 8-10 m/s
+    # is the heading loop running out of margin through the 0.12 s steering lag: the car yaws ~9 rad/s per
+    # rad of steering there, so k_h 0.70 puts the loop at ~1 Hz with little margin (k_h 0.85 was unstable
+    # above 5 m/s). GPT 6.3, Gemini 4 Neon and Fable 5.2 all ranked this first. At 9 m/s: k_h 0.31, k_e 0.30.
+    # Weaves at speed -> lower the speed (3.5); wide in fast bends -> raise it (4.5). Live-tunable.
+    gain_schedule_speed_mps: 4.0
+    gain_schedule_min: 0.35
+
+    # ---- grip cap on the steering (2026-12-18) ----
+    # |steer| <= max_lateral_accel_mps2 * (wheelbase / v^2 + understeer_rad_per_mps2): no more steering than
+    # asks for this much sideways at the current speed. 0.35 rad at slow speed, ~0.25 at 7 m/s, ~0.24 at 10.
+    # Added after a pose error at the end of the PSE straight made Stanley take full lock at 7.4 m/s and spin
+    # the car (bag 20261218_230246_PSE_V1_sidebeams_10). Clean laps (8 and 6.5 m/s) touch it on 0.3% of
+    # commands. Grip on PSE ~4.66 (mu 0.475). Live-tunable; 0 = off.
+    max_lateral_accel_mps2: 4.5
 
     # ---- closest-point search ----
     # window : waypoints searched forward each tick. Bigger for denser paths /

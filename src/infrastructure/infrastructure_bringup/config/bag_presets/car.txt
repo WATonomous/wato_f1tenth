@@ -13,6 +13,7 @@
 /hal/filter_scan
 /hal/odom
 /hal/imu
+/hal/imu_chassis
 /hal/localization/odom
 /hal/battery
 /hal/jetson_battery
@@ -32,6 +33,7 @@
 /global_planner/edges
 /local_planner/path
 /local_planner/active
+/local_planner/debug/decision
 
 # VESC and gamepad
 /sensors/core
@@ -56,3 +58,7 @@
 /control/mode
 /control/teleop
 /control/speed_limiter
+
+# Particle filter braking gate state (localize.yaml braking_gate_*), and the EKF
+/debug/pf/braking_gate
+/hal/ekf_odom

@@ -22,6 +22,7 @@
 
 # ros2 python
 import rclpy
+from rclpy.qos import qos_profile_sensor_data
 from rclpy.node import Node
 
 # libraries
@@ -81,8 +82,31 @@ class ParticleFiler(Node):
         self.declare_parameter('motion_dispersion_x', 0.05)
         self.declare_parameter('motion_dispersion_y', 0.025)
         self.declare_parameter('motion_dispersion_theta', 0.25)
+        self.declare_parameter('laser_yaw_offset_deg', 0.0)  # lidar's yaw on the car, left positive
         self.declare_parameter('scan_topic', '/scan')
         self.declare_parameter('odometry_topic', '/odom')
+        # braking gate: during hard braking the car's nose dips and the lidar reads the floor ahead
+        # as a wall, which drags the pose backwards (e7 crashes 2026-11-10/11). Off by default.
+        #   forward_mask: ignore the beams within +-braking_gate_forward_deg of straight ahead
+        #   skip:         no scan update at all; the particles follow odometry without added noise
+        #   side_beams:   drop the beams within +-braking_gate_forward_deg (no vote at all, unlike forward_mask's
+        #                 max-range reading) and keep updating with the rest, with the small
+        #                 braking_gate_dispersion_* noise. Needs rangelib_variant 2 or 3.
+        # True: the scan updates the particles once per new scan; odometry updates in between only move them.
+        # False: every odometry update re-scores the newest scan, so a scan counts 1-2 times (odometry
+        # 100 Hz, scans 40 Hz), which makes the filter overconfident
+        self.declare_parameter('update_on_new_scan_only', False)
+        self.declare_parameter('braking_gate_enable', False)
+        self.declare_parameter('braking_gate_mode', 'forward_mask')
+        self.declare_parameter('braking_gate_decel', 2.0)        # m/s^2 of slowing down that turns it on
+        self.declare_parameter('braking_gate_min_speed', 1.0)    # m/s: below this it stays off
+        self.declare_parameter('braking_gate_hold_s', 0.3)       # s it stays on after braking eases
+        self.declare_parameter('braking_gate_max_s', 1.5)        # s at most per braking event
+        self.declare_parameter('braking_gate_forward_deg', 30.0) # forward_mask half angle
+        self.declare_parameter('braking_gate_window_s', 0.15)    # s of odometry speed used for the slowing rate
+        self.declare_parameter('braking_gate_dispersion_x', 0.01)      # side_beams: m per update
+        self.declare_parameter('braking_gate_dispersion_y', 0.015)     # side_beams: m per update
+        self.declare_parameter('braking_gate_dispersion_theta', 0.01)  # side_beams: rad per update
 
         # parameters
         self.ANGLE_STEP           = self.get_parameter('angle_step').value
@@ -94,6 +118,7 @@ class ParticleFiler(Node):
         self.WHICH_RM             = self.get_parameter('range_method').value
         self.RANGELIB_VAR         = self.get_parameter('rangelib_variant').value
         self.SHOW_FINE_TIMING     = self.get_parameter('fine_timing').value
+        self.LASER_YAW_OFFSET     = np.radians(float(self.get_parameter('laser_yaw_offset_deg').value))
         self.PUBLISH_ODOM         = self.get_parameter('publish_odom').value
         self.DO_VIZ               = self.get_parameter('viz').value
 
@@ -108,6 +133,36 @@ class ParticleFiler(Node):
         self.MOTION_DISPERSION_X     = self.get_parameter('motion_dispersion_x').value
         self.MOTION_DISPERSION_Y     = self.get_parameter('motion_dispersion_y').value
         self.MOTION_DISPERSION_THETA = self.get_parameter('motion_dispersion_theta').value
+
+        self.NEW_SCAN_ONLY = bool(self.get_parameter('update_on_new_scan_only').value)
+
+        # braking gate
+        self.GATE_ENABLE      = bool(self.get_parameter('braking_gate_enable').value)
+        self.GATE_MODE        = str(self.get_parameter('braking_gate_mode').value)
+        self.GATE_DECEL       = float(self.get_parameter('braking_gate_decel').value)
+        self.GATE_MIN_SPEED   = float(self.get_parameter('braking_gate_min_speed').value)
+        self.GATE_HOLD_S      = float(self.get_parameter('braking_gate_hold_s').value)
+        self.GATE_MAX_S       = float(self.get_parameter('braking_gate_max_s').value)
+        self.GATE_FORWARD_RAD = np.radians(float(self.get_parameter('braking_gate_forward_deg').value))
+        self.GATE_WINDOW_S    = float(self.get_parameter('braking_gate_window_s').value)
+        self.GATE_DISPERSION  = tuple(float(self.get_parameter('braking_gate_dispersion_' + k).value)
+                                      for k in ('x', 'y', 'theta'))
+        if self.GATE_MODE not in ('forward_mask', 'skip', 'side_beams'):
+            self.get_logger().warn("braking_gate_mode '%s' is not forward_mask, skip or side_beams, using forward_mask" % self.GATE_MODE)
+            self.GATE_MODE = 'forward_mask'
+        if self.GATE_MODE == 'side_beams' and self.RANGELIB_VAR not in (
+                VAR_REPEAT_ANGLES_EVAL_SENSOR, VAR_REPEAT_ANGLES_EVAL_SENSOR_ONE_SHOT):
+            self.get_logger().warn('braking_gate_mode side_beams needs rangelib_variant %d or %d, using skip' % (
+                VAR_REPEAT_ANGLES_EVAL_SENSOR, VAR_REPEAT_ANGLES_EVAL_SENSOR_ONE_SHOT))
+            self.GATE_MODE = 'skip'
+        self.speed_history = []       # (t, v) from odometry, for the slowing rate
+        self.gate_active = False
+        self.gate_start = None        # t the current braking event started
+        self.gate_until = None        # t the gate stays on until (hold)
+        self.gate_spent = False       # max_s reached: wait for braking to ease before re-arming
+        self.forward_mask = None      # downsampled beams within the forward half angle
+        if self.GATE_ENABLE:
+            self.get_logger().info('braking gate on: %s above %.1f m/s^2' % (self.GATE_MODE, self.GATE_DECEL))
         
         # various data containers used in the MCL algorithm
         self.MAX_RANGE_PX = None
@@ -117,6 +172,7 @@ class ParticleFiler(Node):
         self.map_info = None
         self.map_initialized = False
         self.lidar_initialized = False
+        self.new_scan = False         # a scan arrived since the last scan update
         self.odom_initialized = False
         self.last_pose = None
         self.laser_angles = None
@@ -162,6 +218,11 @@ class ParticleFiler(Node):
         self.pose_pub = self.create_publisher(PoseStamped, '/pf/viz/inferred_pose', 1)
         self.particle_pub = self.create_publisher(PoseArray, '/pf/viz/particles', 1)
         self.pub_fake_scan = self.create_publisher(LaserScan, '/pf/viz/fake_scan', 1)
+        # braking gate debug (only while braking_gate_enable): best effort, at most 20 Hz.
+        # data = [active, braking, decel m/s^2, speed m/s, speed at window start m/s, window s,
+        #         samples in window, spent (max_s reached)]
+        self.pub_gate_debug = self.create_publisher(Float32MultiArray, '/debug/pf/braking_gate', qos_profile_sensor_data)
+        self.gate_debug_last = 0.0
         self.rect_pub = self.create_publisher(PolygonStamped, '/pf/viz/poly1', 1)
 
         if self.PUBLISH_ODOM:
@@ -372,14 +433,29 @@ class ParticleFiler(Node):
         '''
         if not isinstance(self.laser_angles, np.ndarray):
             self.get_logger().info('...Received first LiDAR message')
-            self.laser_angles = np.linspace(msg.angle_min, msg.angle_max, len(msg.ranges))
+            # Beam angles in the car's frame. The filter never reads the base_link -> laser transform, so a
+            # lidar turned on its mount is corrected here, once, from the first scan.
+            self.laser_angles = np.linspace(msg.angle_min, msg.angle_max, len(msg.ranges)) + self.LASER_YAW_OFFSET
             self.downsampled_angles = np.copy(self.laser_angles[0::self.ANGLE_STEP]).astype(np.float32)
             self.viz_queries = np.zeros((self.downsampled_angles.shape[0],3), dtype=np.float32)
             self.viz_ranges = np.zeros(self.downsampled_angles.shape[0], dtype=np.float32)
             self.get_logger().info(str(self.downsampled_angles.shape[0]))
+            self.forward_mask = np.abs(self.downsampled_angles) < self.GATE_FORWARD_RAD
+            self.side_angles = np.ascontiguousarray(self.downsampled_angles[~self.forward_mask])
+            if self.GATE_MODE == 'side_beams' and self.side_angles.shape[0] == 0:
+                self.get_logger().warn('braking_gate_forward_deg leaves no side beams, using skip')
+                self.GATE_MODE = 'skip'
+            self.side_ranges = np.zeros(self.side_angles.shape[0]*self.MAX_PARTICLES, dtype=np.float32)
 
         # store the necessary scanner information for later processing
-        self.downsampled_ranges = np.array(msg.ranges[::self.ANGLE_STEP])
+        ranges = np.array(msg.ranges[::self.ANGLE_STEP], dtype=np.float32)
+        # No return: NaN (what /hal/filter_scan's intensity filter leaves for dropped points), inf, or
+        # at or below range_min (the Hokuyo's 0 for no echo). Read as a max-range reading, which the
+        # sensor model treats as carrying almost no information about the pose.
+        no_return = ~np.isfinite(ranges) | (ranges <= msg.range_min)
+        ranges[no_return] = self.MAX_RANGE_METERS
+        self.downsampled_ranges = ranges
+        self.new_scan = True
         self.lidar_initialized = True
         # self.update()
 
@@ -396,6 +472,8 @@ class ParticleFiler(Node):
         orientation = Utils.quaternion_to_angle(msg.pose.pose.orientation)
         pose = np.array([position[0], position[1], orientation])
         self.current_speed = msg.twist.twist.linear.x
+        if self.GATE_ENABLE:
+            self.update_braking_gate(msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9, self.current_speed)
 
         if isinstance(self.last_pose, np.ndarray):
             # changes in x,y,theta in local coordinate system of the car
@@ -512,7 +590,7 @@ class ParticleFiler(Node):
         if self.RANGELIB_VAR > 0:
             self.range_method.set_sensor_model(self.sensor_model_table)
 
-    def motion_model(self, proposal_dist, action):
+    def motion_model(self, proposal_dist, action, add_noise=True, dispersion=None):
         '''
         The motion model applies the odometry to the particle distribution. Since there the odometry
         data is inaccurate, the motion model mixes in gaussian noise to spread out the distribution.
@@ -520,6 +598,8 @@ class ParticleFiler(Node):
         Vectorized motion model. Computing the motion model over all particles is thousands of times
         faster than doing it for each particle individually due to vectorization and reduction in
         function call overhead
+
+        dispersion: (x, y, theta) noise per update, instead of motion_dispersion_*.
         
         TODO this could be better, but it works for now
             - fixed random noise is not very realistic
@@ -535,11 +615,14 @@ class ParticleFiler(Node):
         self.local_deltas[:,2] = action[2]
 
         proposal_dist[:,:] += self.local_deltas
-        proposal_dist[:,0] += np.random.normal(loc=0.0,scale=self.MOTION_DISPERSION_X,size=self.MAX_PARTICLES)
-        proposal_dist[:,1] += np.random.normal(loc=0.0,scale=self.MOTION_DISPERSION_Y,size=self.MAX_PARTICLES)
-        proposal_dist[:,2] += np.random.normal(loc=0.0,scale=self.MOTION_DISPERSION_THETA,size=self.MAX_PARTICLES)
+        if not add_noise:
+            return
+        if dispersion is None:
+            dispersion = (self.MOTION_DISPERSION_X, self.MOTION_DISPERSION_Y, self.MOTION_DISPERSION_THETA)
+        for k in range(3):
+            proposal_dist[:,k] += np.random.normal(loc=0.0,scale=dispersion[k],size=self.MAX_PARTICLES)
 
-    def sensor_model(self, proposal_dist, obs, weights):
+    def sensor_model(self, proposal_dist, obs, weights, side_only=False):
         '''
         This function computes a probablistic weight for each particle in the proposal distribution.
         These weights represent how probable each proposed (x,y,theta) pose is given the measured
@@ -552,6 +635,9 @@ class ParticleFiler(Node):
         - VAR_RADIAL_CDDT_OPTIMIZATIONS is only compatible with CDDT or PCDDT, it implments the radial
                                         optimizations to CDDT which simultaneously performs ray casting
                                         in two directions, reducing the amount of work by roughly a third
+
+        side_only: weigh the particles with the beams outside the braking gate's forward angle only
+                   (the two VAR_REPEAT_ANGLES variants).
         '''
         
         num_rays = self.downsampled_angles.shape[0]
@@ -566,6 +652,12 @@ class ParticleFiler(Node):
             self.tiled_angles = np.tile(self.downsampled_angles, self.MAX_PARTICLES)
             self.first_sensor_update = False
 
+        angles, ranges = self.downsampled_angles, self.ranges
+        if side_only:
+            angles, ranges = self.side_angles, self.side_ranges
+            obs = np.ascontiguousarray(obs[~self.forward_mask])
+            num_rays = angles.shape[0]
+
         if self.RANGELIB_VAR == VAR_RADIAL_CDDT_OPTIMIZATIONS:
             if 'cddt' in self.WHICH_RM:
                 self.queries[:,:] = proposal_dist[:,:]
@@ -579,7 +671,7 @@ class ParticleFiler(Node):
                 self.get_logger().info('Cannot use radial optimizations with non-CDDT based methods, use rangelib_variant 2')
         elif self.RANGELIB_VAR == VAR_REPEAT_ANGLES_EVAL_SENSOR_ONE_SHOT:
             self.queries[:,:] = proposal_dist[:,:]
-            self.range_method.calc_range_repeat_angles_eval_sensor_model(self.queries, self.downsampled_angles, obs, self.weights)
+            self.range_method.calc_range_repeat_angles_eval_sensor_model(self.queries, angles, obs, self.weights)
             np.power(self.weights, self.INV_SQUASH_FACTOR, self.weights)
         elif self.RANGELIB_VAR == VAR_REPEAT_ANGLES_EVAL_SENSOR:
             if self.SHOW_FINE_TIMING:
@@ -588,11 +680,11 @@ class ParticleFiler(Node):
             self.queries[:,:] = proposal_dist[:,:]
             if self.SHOW_FINE_TIMING:
                 t_init = time.time()
-            self.range_method.calc_range_repeat_angles(self.queries, self.downsampled_angles, self.ranges)
+            self.range_method.calc_range_repeat_angles(self.queries, angles, ranges)
             if self.SHOW_FINE_TIMING:
                 t_range = time.time()
             # evaluate the sensor model on the GPU
-            self.range_method.eval_sensor_model(obs, self.ranges, self.weights, num_rays, self.MAX_PARTICLES)
+            self.range_method.eval_sensor_model(obs, ranges, self.weights, num_rays, self.MAX_PARTICLES)
             if self.SHOW_FINE_TIMING:
                 t_eval = time.time()
             np.power(self.weights, self.INV_SQUASH_FACTOR, self.weights)
@@ -643,13 +735,14 @@ class ParticleFiler(Node):
         else:
             self.get_logger().info('PLEASE SET rangelib_variant PARAM to 0-4')
 
-    def MCL(self, a, o):
+    def MCL(self, a, o, side_only=False):
         '''
         Performs one step of Monte Carlo Localization.
             1. resample particle distribution to form the proposal distribution
             2. apply the motion model
             3. apply the sensor model
             4. normalize particle weights
+        side_only (braking gate, side_beams mode): only the side beams, and braking_gate_dispersion_* noise.
 
         This is in the critical path of code execution, so it is optimized for speed.
         '''
@@ -662,12 +755,12 @@ class ParticleFiler(Node):
             t_propose = time.time()
 
         # compute the motion model to update the proposal distribution
-        self.motion_model(proposal_distribution, a)
+        self.motion_model(proposal_distribution, a, dispersion=self.GATE_DISPERSION if side_only else None)
         if self.SHOW_FINE_TIMING:
             t_motion = time.time()
 
         # compute the sensor model
-        self.sensor_model(proposal_distribution, o, self.weights)
+        self.sensor_model(proposal_distribution, o, self.weights, side_only)
         if self.SHOW_FINE_TIMING:
             t_sensor = time.time()
 
@@ -684,6 +777,57 @@ class ParticleFiler(Node):
         # save the particles
         self.particles = proposal_distribution
     
+    def MCL_odometry_only(self, a):
+        '''
+        Braking gate, skip mode: move every particle by the odometry, with no scan update, no
+        resampling and no added noise. With the usual motion noise and no scan to pull it back, the
+        particle cloud would spread by motion_dispersion_* on every update (0.25 rad of heading at
+        50 Hz is ~1.8 rad after a second), so the cloud is moved as it is instead.
+        '''
+        self.motion_model(self.particles, a, add_noise=False)
+
+    def update_braking_gate(self, t, v):
+        '''
+        Turns the braking gate on while the car slows by more than braking_gate_decel (m/s^2, from the
+        odometry speed over braking_gate_window_s) above braking_gate_min_speed, keeps it on for
+        braking_gate_hold_s after, and never longer than braking_gate_max_s per braking event.
+        '''
+        self.speed_history.append((t, v))
+        while len(self.speed_history) > 2 and t - self.speed_history[1][0] >= self.GATE_WINDOW_S:
+            self.speed_history.pop(0)
+        t0, v0 = self.speed_history[0]
+        decel = (v0 - v) / (t - t0) if t - t0 >= 0.5 * self.GATE_WINDOW_S else 0.0
+        braking = decel >= self.GATE_DECEL and max(v0, v) >= self.GATE_MIN_SPEED
+
+        if braking and not self.gate_spent:
+            if self.gate_start is None:
+                self.gate_start = t
+            self.gate_until = t + self.GATE_HOLD_S
+        active = self.gate_until is not None and t <= self.gate_until
+        if active and self.gate_start is not None and t - self.gate_start > self.GATE_MAX_S:
+            active = False
+            self.gate_spent = True
+        if not active:
+            # clear the hold: when max_s cut the gate, the hold was still running, so the next message (no longer
+            # braking, so gate_spent cleared) turned it back on: a spurious "ON" while stopped (bag 20261113_212243)
+            self.gate_until = None
+        if not braking:
+            self.gate_spent = False
+            if not active:
+                self.gate_start = None
+
+        if active != self.gate_active:
+            self.get_logger().info('braking gate %s (%s, slowing %.1f m/s^2 at %.1f m/s)' % (
+                'ON' if active else 'off', self.GATE_MODE, decel, v))
+        self.gate_active = active
+
+        if t - self.gate_debug_last >= 0.05 or t < self.gate_debug_last:
+            self.gate_debug_last = t
+            msg = Float32MultiArray()
+            msg.data = [float(active), float(braking), float(decel), float(v), float(v0), float(t - t0),
+                        float(len(self.speed_history)), float(self.gate_spent)]
+            self.pub_gate_debug.publish(msg)
+
     def expected_pose(self):
         # returns the expected value of the pose given the particle distribution
         return np.dot(self.particles.transpose(), self.weights)
@@ -707,8 +851,19 @@ class ParticleFiler(Node):
                 action = np.copy(self.odometry_data)
                 self.odometry_data = np.zeros(3)
 
-                # run the MCL update algorithm
-                self.MCL(action, observation)
+                # run the MCL update algorithm (the braking gate, when on, changes what the scan contributes)
+                stale = self.NEW_SCAN_ONLY and not self.new_scan
+                self.new_scan = False
+                if stale:
+                    self.MCL_odometry_only(action)   # this scan was already used: only follow the odometry
+                elif self.gate_active and self.GATE_MODE == 'skip':
+                    self.MCL_odometry_only(action)
+                elif self.gate_active and self.GATE_MODE == 'side_beams':
+                    self.MCL(action, observation, side_only=True)
+                else:
+                    if self.gate_active and self.forward_mask is not None:
+                        observation[self.forward_mask] = self.MAX_RANGE_METERS
+                    self.MCL(action, observation)
 
                 # compute the expected value of the robot pose
                 self.inferred_pose = self.expected_pose()

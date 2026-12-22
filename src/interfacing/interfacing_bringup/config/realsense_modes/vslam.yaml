@@ -19,3 +19,9 @@
     # NVIDIA's launch uses 200 (its comment says 250 for a D435i), but our D435i (FW 5.17.3.10,
     # RSUSB) rejects 250 and 63 and accepts 100 and 200
     accel_fps: 200
+    # zstd level of the recorded infrared topics (image_transport, encoded inside this node). At the
+    # default 3 the node can't compress both images at 60 Hz: the bag got 40 Hz, one frame pair in
+    # three dropped, 235 ms behind. At 1 both keep 60 Hz, 42 ms behind, frames ~10 % bigger (~1.1 GB
+    # per minute of recording) (bags 20261203_200338 and 20261203_201437)
+    ".camera.infra1.image_rect_raw.zstd.zstd_level": 1
+    ".camera.infra2.image_rect_raw.zstd.zstd_level": 1

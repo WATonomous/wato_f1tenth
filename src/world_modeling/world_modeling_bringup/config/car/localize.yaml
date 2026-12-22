@@ -1,12 +1,19 @@
 particle_filter:
   ros__parameters:
+    # Changed 2026-11-12 against the e7 braking crashes (the car's nose dips under hard braking, the
+    # lidar reads the floor ahead as a wall and the pose lags behind). Previous values are in the
+    # comments. None of these has been tested on the car yet; revert one at a time if it misbehaves.
+
     # topic names
-    scan_topic: '/hal/scan'
-    odometry_topic: '/hal/odom'
+    # scan_topic: '/hal/scan'          # previous: the raw scan
+    scan_topic: '/hal/filter_scan'     # intensity-filtered (dim floor hits and strays dropped, as NaN = no return)
+    # odometry_topic: '/hal/odom'      # previous: wheel odometry, heading from the steering command
+    odometry_topic: '/hal/ekf_odom'    # EKF: wheel speed + RealSense gyro (config/car/ekf.yaml)
     # range data downsampling
     angle_step: 18
     max_particles: 8000
-    squash_factor: 2.2
+    # squash_factor: 2.2
+    squash_factor: 3.0      # a single bad scan swings the estimate less
     # visualization: /pf/viz/* topics, set by world_modeling.launch.yaml from PF_VIZ (default off)
     viz: 0
     max_viz_particles: 60
@@ -18,16 +25,73 @@ particle_filter:
     fine_timing: 0
     publish_odom: 1
     # sensor model constants
-    z_short: 0.01
+    # z_short: 0.01
+    # z_short: 0.02         # 2026-11-12 to 2026-12-13. The table adds 2 * z_short * (d - r) / d per range bin, so 0.02 scores a
+    #   reading much shorter than expected (0.040) above a correct one (0.030 at sigma_hit 10): with something in
+    #   front of the car the pose slid 2 m back along the hallway while parked, then flipped 180 deg at the next
+    #   corner (bag 20261213_201054)
+    z_short: 0.005          # replaying 4 laps offline, 16 runs each: never lost from 0.002 to 0.008, heading error
+                            #   ~30 % smaller. 0.02 lost that lap every time, 0.001 in 4 of 6
     z_max: 0.07
     z_rand: 0.12
-    z_hit: 0.75
-    sigma_hit: 8.0
+    # z_hit: 0.75
+    z_hit: 0.74             # keeps the sum at 0.95 with z_short 0.02
+    # sigma_hit: 8.0
+    sigma_hit: 10.0         # map pixels (0.5 m): a few wrong beams pull less
     # motion model dispersion constants
-    motion_dispersion_x: 0.05
+    # motion_dispersion_x: 0.05
+    motion_dispersion_x: 0.03   # per update: follows odometry more closely along a corridor (slower to recover if lost)
     motion_dispersion_y: 0.025
-    motion_dispersion_theta: 0.25
+    # motion_dispersion_theta: 0.25  # until 2026-12-18: with update_on_new_scan_only, 0.05 replayed 0/8 slides on
+    #   the PSE straight (rec 20261218_232435) and 16/24 fewer south-east flips; E7's 28 braking events unchanged
+    motion_dispersion_theta: 0.05
+    # lidar mount: how far the lidar is turned left of where the car drives (deg, left positive). The filter
+    #   ignores the base_link -> laser transform, so this is the only place it is corrected.
+    # laser_yaw_offset_deg: 0.0   # until 2026-12-15 (the "before" laps: 20261213_210059, _210623)
+    laser_yaw_offset_deg: 1.5   # the sim team (car-visit.md, section 5) and 11 replayed laps both put it near
+    #   +1.5 deg since December (+0.7-1.2 in November). Uncorrected, every braking-gate skip drifts the pose
+    #   sideways (2.6 % of the distance) and Stanley runs ~0.2 m right of the line above 7 m/s. Replayed on 28
+    #   braking events, 1.5 halves the drift (median 0.20 -> 0.11 m; the 20261213_214138 crash 0.37 -> 0.15 m).
+    #   Wall test 2026-12-14 (car's side against a wall, both sides): 0.9 deg against the tyre line; the car travels ~0.6 deg
+    #   right of that, so 1.5 against the direction of travel. The mount is solid, left as it is.
     # sensor model variant, variant 2 good for rmgpu, 3 doesn't work for rmgpu
     rangelib_variant: 2
+
+    # braking gate (particle_filter.py): while the car slows hard, ignore the forward beams
+    # (forward_mask) or skip the scan update and follow odometry (skip).
+    # update_on_new_scan_only: false  # until 2026-12-18: each scan was scored 1-2 times (odometry 100 Hz, scans
+    #   40 Hz). Not driven yet: test at 8 m/s first (replays: runs/pf-replay-2026-12-18, git-ignored)
+    update_on_new_scan_only: true
+    # braking_gate_enable: false
+    braking_gate_enable: true       # on 2026-11-12: the heading glitched at the start of braking (bag 191244)
+    # braking_gate_mode: 'forward_mask'   # until 2026-11-13: masks only +-30 deg, but the floor line of a
+    #   pitched lidar reaches +-60-70 deg at 3 m ahead, and those lopsided hits still twisted the heading 15-30 deg
+    # braking_gate_mode: 'forward_mask'   # +-75 deg (2026-11-13, bag 20261113_211155): the pose flipped 180 deg
+    #   within 0.2 s of the gate turning on. Masked beams are set to max range ("no wall"), and with over half
+    #   the scan saying "open ahead" the particles facing back down the hallway won.
+    # side_beams (2026-12-14, not driven): drop the beams within +-braking_gate_forward_deg and keep updating
+    #   with the rest. Replayed with laser_yaw_offset_deg 1.5 at +-60 deg: worst drift 0.22 m over all 28 events
+    #   (skip 0.35 m), but heading error p95 9 deg (skip 5). Kept as a fallback; try skip + the offset first.
+    braking_gate_mode: 'skip'       # no scan update while braking; particles follow the EKF. No lag and heading
+                                    # within 1-2 deg; ~0.5 m sideways drift over a 15 m stop (bag 20261113_210025)
+    # braking_gate_decel: 2.0
+    braking_gate_decel: 1.5         # m/s^2 of slowing down (vesc.yaml max_decel is 4.0). Lowered with the window
+                                    # so the gate fires sooner: at 2.0 / 0.15 s one or two floor scans before it
+                                    # turned on pulled the pose 0.3 m sideways (bag 20261113_204858)
+    # braking_gate_min_speed: 1.0   # until 2026-11-21: gentle braking into the last corner (5.8 -> 2.1 m/s at
+    #   ~1.5-2 m/s^2, hovering at the threshold) kept the gate on for 2.1 s and froze a pose that was already
+    #   off; it never recovered in the corner (Stanley run, bag 20261113_215802)
+    # braking_gate_min_speed: 4.0   # until 2026-12-01: braking into the last corner starts at 5.6-5.8 m/s, so the
+    #   gate still held the scan off for 1.06 s through turn-in. When the scan came back the pose moved 0.98 m along
+    #   the track and 12 deg, and the car ran 1.4-1.6 m wide into the wall (bag 20261201_191028; 0.53 m and 9.4 deg
+    #   at the same corner on the clean lap of 20261130_210652)
+    braking_gate_min_speed: 6.0     # m/s: below this the scan stays in use. Still covers braking from 6.8 m/s and up
+    braking_gate_hold_s: 0.3        # s after braking eases
+    # braking_gate_max_s: 3.0
+    braking_gate_max_s: 2.5         # s per braking event: a full stop from 9.3 m/s took 2.3 s at 4.0 m/s^2
+    # braking_gate_forward_deg: 75.0  # flipped the pose (see braking_gate_mode)
+    braking_gate_forward_deg: 30.0  # forward_mask half angle (unused in skip mode)
+    # braking_gate_window_s: 0.15
+    braking_gate_window_s: 0.10     # s of odometry speed used for the slowing rate
 
 # The map is chosen with world_modeling.launch.yaml's map argument (default wato_office).

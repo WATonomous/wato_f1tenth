@@ -13,6 +13,7 @@ modules/                   docker-compose.yaml (base) + dep, dev, test, watcloud
 docker/                    <module>.Dockerfile, template.Dockerfile (shared stages), base/ (base image layers)
 src/<module>/              ROS 2 packages grouped by module; each module has <module>_bringup
 src/wato_test/             Catch2 test helpers (add_wato_test)
+src/wato_msgs/             messages shared across modules (ReferenceTrack, TrackWidth, PlannerDecision), copied into each image that uses them
 docs/mppi/                 MPPI notes from mppi_test (run procedure, debugging, system overview)
 tools/                     separate repos cloned by `watod tools`, git-ignored: raceline generator, model farm, asd-dev
 agents/                    these docs
@@ -26,10 +27,10 @@ mounted at `/ws/src/<module>`.
 
 | Module | Packages | Runs |
 | --- | --- | --- |
-| `infrastructure` | `infrastructure_bringup`, `f1tenth_msgs`, `system_monitor`, `tf_static_relay`, `vision_msgs_markers`, `wato_lifecycle_manager` | Foxglove bridge (port `uid*20 + 2`), TF relays, `system_monitor` (`/system/status`, and on the car `/system/power` plus the black box: `workflows/power.md`); builds `vesc_msgs` so Foxglove can decode it |
+| `infrastructure` | `infrastructure_bringup`, `f1tenth_msgs`, `system_monitor`, `tf_static_relay`, `vision_msgs_markers`, `wato_lifecycle_manager` | Foxglove bridge (port `uid*20 + 2`), TF relays, `system_monitor` (`/system/status`, and on the car `/system/power` plus the black box: `workflows/power.md`); builds `vesc_msgs` and `wato_msgs` so Foxglove can decode them |
 | `interfacing` | `vesc` (vesc_driver, vesc_ackermann, vesc_msgs), `vesc_battery`, `teleop_utils`, `ackermann_mux`, `drive_status`, `safety_system` (`safety_node`); RealSense driver (apt) | car: VESC, Hokuyo; both: teleop (`TELEOP`: gamepad over USB or Bluetooth, or keyboard), mux, base_link->laser, RealSense IMU with `REALSENSE=true`; sim: Foxglove teleop panel (`/cmd_vel`) |
-| `world_modeling` | `particle_filter` (+ range_libc), `ackermann_ekf`, `global_planner`, `costmap`, `race_tracks` (data, also copied into `action`) | car: PF + map server; both: global planner; optional costmap, EKF, mapping, RViz |
-| `action` | `action_bringup`, `pure_pursuit`, `stanley_controller`, `mppi_example` (JAX), `mppi_cpp`, `mppi_bringup`, `opponent_predictor` | one controller (`CONTROLLER`: pure pursuit by default, Stanley, MPPI untested) and optionally a local planner (`LOCAL_PLANNER`); see `workflows/add-controller.md` |
+| `world_modeling` | `particle_filter` (+ range_libc), `ackermann_ekf`, `global_planner`, `costmap`, `race_tracks` (data, also copied into `action`) | car: PF + map server; both: global planner, costmap when `LOCAL_PLANNER` is set; optional EKF, mapping, RViz |
+| `action` | `action_bringup`, `pure_pursuit`, `stanley_controller`, `frenet_planner`, `mppi_example` (JAX), `mppi_cpp`, `mppi_bringup`, `opponent_predictor` | one controller (`CONTROLLER`: pure pursuit by default, Stanley, MPPI untested) and optionally a local planner (`LOCAL_PLANNER`); see `workflows/add-controller.md` |
 | `sim` | `sim_bringup`, `sim_util`, AutoDRIVE `autodrive_roboracer` (fetched at build) | AutoDRIVE bridge (port 4567) + sim adapter |
 | `perception` | `perception_bringup` | nothing yet |
 
@@ -40,9 +41,9 @@ Bringup launch files read environment variables written to `modules/.env` by `wa
 | `PLATFORM` | detected: `car` on a Jetson, else `sim` | which `config/<platform>/` YAML, which nodes start, default `ACTIVE_MODULES` |
 | `MAPPING` | `false` (default), `true` | slam_toolbox instead of localization; sim drops its static map->odom |
 | `CONTROLLER` | `pure_pursuit` (default), `stanley`, `mppi`, `none` | controller in `action`: `action_bringup/launch/controllers/<name>.launch.yaml` |
-| `LOCAL_PLANNER` | `none` (default) | local planner in `action`: `action_bringup/launch/local_planners/<name>.launch.yaml` |
+| `LOCAL_PLANNER` | `none` (default), `frenet` | local planner in `action`: `action_bringup/launch/local_planners/<name>.launch.yaml`; any value but `none` also starts the costmap |
 | `TELEOP` | `gamepad` (default), `keyboard` | `/joy` source for `joypad_node` in `interfacing`: `joy_node`, or `keyboard_joy_node` started with `./watod teleop` |
-| `TRACK` | `wato_office` (car default), `autodrive` (sim default), `e7_fifth_v3`, `e7_fifth_big` | map and raceline: `race_tracks/tracks/<name>/` |
+| `TRACK` | `wato_office` (car default), `autodrive` (sim default), `e7_fifth_v3`, `e7_fifth_v3-mu0475`, `e7_fifth_v3-mu0475-hairpin` (the car's track on the E7 hallway loop), `e7_fifth_big`, `pse_fifth_floor_variation_1` | map and raceline: `race_tracks/tracks/<name>/` |
 | `DIRECTION` | empty (default), `ccw`, `cw` | which way round: `raceline_<dir>.csv` (and `raceline_mppi_<dir>.csv`); empty = the track's `raceline.csv` |
 | `REALSENSE` | `false` (default), `true` | RealSense driver in `interfacing`; IMU on `/camera/camera/imu` |
 | `IMU` | `auto` (default), `realsense`, `vesc`, `none` | source of `/hal/imu` (auto: RealSense on the car with `REALSENSE=true`, AutoDRIVE in sim) |
@@ -93,11 +94,13 @@ AutoDRIVE simulator (host) <-> autodrive_bridge (sim)   /autodrive/roboracer_1/*
 
 ```text
 Hokuyo (Ethernet 192.168.0.10) -> urg_node                     -> /hal/scan
-/hal/scan                      -> scan_intensity_filter        -> /hal/filter_scan (dim points dropped; not used by default)
-VESC (/dev/sensors/vesc)       -> vesc_driver + vesc_to_odom   -> /hal/odom, sensors/imu
+/hal/scan                      -> scan_intensity_filter        -> /hal/filter_scan (dim points dropped; the particle filter's input)
+VESC (/dev/sensors/vesc)       -> vesc_driver + vesc_to_odom   -> /hal/odom, sensors/imu (no odom TF on the car: the EKF has it)
 RealSense D435i (USB)          -> realsense2_camera            -> /hal/imu (IMU=realsense)
+PhidgetSpatial MOT0110 (USB)   -> phidgets_spatial (component) -> /hal/imu_chassis (CHASSIS_IMU=true, raw, 500 Hz)
 VESC /sensors/core             -> vesc_battery                 -> /hal/battery (3S 5000 mAh pack)
-/hal/scan + /hal/odom + map    -> particle_filter (rmgpu)      -> /hal/localization/odom, TF map->odom
+/hal/odom + /hal/imu           -> ackermann_ekf (ekf)          -> /hal/ekf_odom, TF odom->base_link (wheel speed + gyro yaw rate)
+/hal/filter_scan + /hal/ekf_odom + map -> particle_filter      -> /hal/localization/odom, TF map->odom
 /joy                           -> joypad_node (gamepad_node)   -> /hal/drive/teleop, /hal/dead_man_switch, /control/mode,
                                                                   /control/teleop (toggles and triggers, for Foxglove)
 /hal/drive/*                   -> ackermann_mux                -> /hal/ackermann_cmd -> ackermann_to_vesc -> VESC
@@ -107,9 +110,12 @@ VESC /sensors/core             -> vesc_battery                 -> /hal/battery (
 /global_planner/path + /hal/localization/odom + /hal/odom -> pure_pursuit -> /hal/drive/autonomy
 ```
 
-The car config follows `mppi_test` (the car as last driven): PF on `/hal/odom`, no EKF, no e-brake.
-Both packages are kept and can be switched on (`ekf:=true`, `ebrake:=true`); the mux keeps the
-e-brake slot at priority 100.
+Since 2026-11-12 the car runs the EKF (`ekf` defaults to on on the car) and the particle filter reads
+`/hal/filter_scan` and `/hal/ekf_odom`, against the localization lag under hard braking. The EKF owns
+the `odom -> base_link` TF there (`vesc.yaml` `publish_tf: false`): turning it off (`ekf:=false`) needs
+`publish_tf: true` and `odometry_topic: /hal/odom` back. The particle filter's braking gate
+(`braking_gate_*` in `localize.yaml`) is on, in `skip` mode from 6 m/s (`agents/status/localization-fix.md`). No e-brake (`ebrake:=true` switches it on; the
+mux keeps its slot at priority 100).
 
 Mux priorities: e-brake 100, teleop 50, keyboard (Foxglove panel) and autonomy 25 (0.2 s timeouts), in
 `interfacing_bringup/config/{car,sim}/mux.yaml`. Gamepad buttons toggle: X = manual (wins), R1 =
@@ -139,7 +145,7 @@ The reader pings the terminal (`ESC [ 5 n`) and releases X and R1 if it stops an
 `map -> odom -> base_link -> laser` (and `base_link -> camera_link -> camera_*` with `REALSENSE=true`)
 
 - `map -> odom`: static identity in sim; the particle filter on the car; slam_toolbox when mapping.
-- `odom -> base_link`: the simulator in sim; the VESC / EKF path on the car.
+- `odom -> base_link`: the simulator in sim; the EKF on the car (`vesc_to_odom` when the EKF is off).
 - `base_link -> laser`: static, x 0.27 m, z 0.11 m, from `interfacing` on both.
 - `base_link -> camera_link`: static, x 0.27 m, z 0.15 m (lens measured 4 cm above the lidar window, camera level), from
   `interfacing` when the RealSense runs. The driver adds `camera_imu_optical_frame` and friends

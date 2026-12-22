@@ -1,0 +1,15 @@
+# PhidgetSpatial Precision 3/3/3 (MOT0110) on USB: the chassis IMU (CHASSIS_IMU=true).
+# Parameters: https://github.com/ros-drivers/phidgets_drivers/blob/jazzy/phidgets_spatial/README.md
+chassis_imu:
+  ros__parameters:
+    use_sim_time: false
+    serial: -1                    # any PhidgetSpatial (there is one)
+    frame_id: imu_chassis
+    data_interval_ms: 2           # 500 Hz; USB allows 1 ms
+    callback_delta_epsilon_ms: 1  # must stay below data_interval_ms
+    publish_rate: 0.0             # publish every sample
+    time_resynchronization_interval_ms: 5000
+    use_orientation: false        # raw accel + gyro only
+    spatial_algorithm: "none"     # no onboard fusion: the magnetometer sits next to the motor
+    heating_enabled: false
+    # algorithm_magnetometer_gain: not supported on MOT0110 (driver's own launch file warns)

@@ -21,8 +21,11 @@ tracks/<name>/
 | Track | Where | Default direction | Raceline from |
 | --- | --- | --- | --- |
 | `wato_office` | WATO office loop (car default) | counter-clockwise | the office MPPI raceline |
-| `e7_fifth_v3` | E7 fifth floor | counter-clockwise | raceline generator, both directions (drawn edges, `track_info.yaml`) |
-| `e7_fifth_big` | E7 fifth floor, larger loop | counter-clockwise | its reference raceline |
+| `e7_fifth_v3` | E7 fifth floor | counter-clockwise | raceline generator, both directions (drawn edges, `track_info.yaml`), floor friction `mue` 0.30 (the car profile's estimate) |
+| `e7_fifth_v3-mu0475` | E7 fifth floor (same map) | counter-clockwise | `mue` 0.475 (4.66 m/s^2), the grip the car laps at: 20.95 s laps on 2026-12-15. The other friction experiments (`-mu035` to `-mu050`, `-fixed`, `-refined-mu044`) were removed before the merge to `main`; they are in the git history of `localization-fix` |
+| `e7_fifth_v3-mu0475-hairpin` | E7 fifth floor (same map) | counter-clockwise only | `e7_fifth_v3-mu0475` with only the hairpin re-solved (`refine_raceline.py`, `follow` option): hairpin at 2.5 m/s instead of 1.1, the rest within 5 cm. 20.60 s lap on 2026-12-15. The car's track |
+| `e7_fifth_big` | E7 fifth floor, open area (same map since October) | clockwise only | raceline generator: edges drawn from a 1.7 m wide centre line on 2026-12-15, whole lap re-solved with `refine_raceline.py` at `mue` 0.475 and 1.4 m minimum radius. 68 m, 17.7 s planned, 7.4 m/s top. Not driven yet |
+| `pse_fifth_floor_variation_1` | PSE fifth floor, the T of hallways and the big room (slam_toolbox map, 2026-12-18) | counter-clockwise only | raceline generator: first layout drawn on 2026-12-18, whole lap re-solved with `refine_raceline.py` at `mue` 0.475 with the car's measured steering (`steer_model`: 0.324 m x curvature + 0.05 rad per m/s^2 of sideways accel, within 0.30 rad), edge margin 0.10 m when slow. 111 m, 29.1 s planned, 10 m/s top, 0.85 m/s in the tightest bends. The first line (fixed 1.0 m radius) ran wide and hit on 2026-12-18 |
 | `autodrive` | AutoDRIVE sim track (sim default); same geometry as the F1TENTH gym's Porto | clockwise | the sim raceline; edges measured to the map's walls |
 
 ## raceline.csv

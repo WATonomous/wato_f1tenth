@@ -1,5 +1,6 @@
 // Unit tests for the Stanley control law (no ROS graph needed)
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <vector>
@@ -213,4 +214,131 @@ TEST_CASE("speed look-ahead brakes before a slow section", "[stanley]")
 
   // standing still looks nowhere ahead
   REQUIRE(run(path, state(1.0, 0.0, 0.0, 0.0), p).speed == Approx(4.0));
+}
+
+TEST_CASE("open path (local planner): no wrap from the last point to the first", "[stanley]")
+{
+  // a straight open path along x, 2 m/s, except its first point is slow (1 m/s)
+  auto path = straight_path(0.0, 0.2, 20, 2.0);
+  path.poses.front().pose.position.z = 1.0;
+  // car near the end, on the line, facing along it: the front axle is past the last point
+  const auto s = state(3.7, 0.0, 0.0);
+
+  auto open = params();
+  open.closed = false;
+  const auto r = run(path, s, open);
+  // it keeps the last segment's heading (along x), not last -> first (back towards the origin)
+  REQUIRE(r.heading_error == Approx(0.0).margin(1e-9));
+  REQUIRE(r.cte == Approx(0.0).margin(1e-9));
+  REQUIRE(r.steering == Approx(0.0).margin(1e-9));
+
+  // the closed-loop reading of the same path wraps and wants to turn around
+  const auto wrapped = run(path, s, params());
+  REQUIRE(std::abs(wrapped.heading_error) > 3.0);
+
+  // the speed look-ahead stops at the end instead of wrapping to the slow first point
+  open.speed_lookahead_s = 5.0;
+  REQUIRE(run(path, s, open).speed == Approx(2.0));
+}
+
+TEST_CASE("open path: behind the first point stays on the first segment", "[stanley]")
+{
+  auto open = params();
+  open.closed = false;
+  // path starts at x = 1 m; car's front axle is just behind it, offset 0.1 m to the right
+  nav_msgs::msg::Path path;
+  for (int i = 0; i < 10; ++i) {
+    path.poses.push_back(pose_at(1.0 + 0.2 * i, 0.0, 2.0));
+  }
+  const auto r = run(path, state(0.5, -0.1, 0.0), open);
+  REQUIRE(r.heading_error == Approx(0.0).margin(1e-9));
+  REQUIRE(r.cte == Approx(0.1).margin(1e-9));  // right of the path
+  REQUIRE(r.steering > 0.0);                     // steers left, back towards it
+}
+
+TEST_CASE("feedforward and yaw damping are off by default", "[stanley]")
+{
+  auto s = state(1.0, 0.0, 0.0);
+  s.yaw_rate = 1.0;
+  const auto r = run(straight_path(), s);
+  REQUIRE(r.ff_term == 0.0);
+  REQUIRE(r.yaw_term == 0.0);
+  REQUIRE(r.steering == Approx(0.0).margin(1e-9));
+}
+
+TEST_CASE("path curvature: a 5 m circle bends left at 0.2 per m, a straight not at all", "[stanley]")
+{
+  const auto circle = closed_circle(5.0, 200);
+  REQUIRE(stanley::path_curvature(circle, 37, 0.6, true) == Approx(0.2).epsilon(0.03));
+  auto cw = circle;
+  std::reverse(cw.poses.begin(), cw.poses.end());
+  REQUIRE(stanley::path_curvature(cw, 37, 0.6, true) == Approx(-0.2).epsilon(0.03));
+  REQUIRE(stanley::path_curvature(straight_path(), 10, 0.6, false) == Approx(0.0).margin(1e-9));
+  REQUIRE(stanley::path_curvature(straight_path(), 0, 0.6, false) == Approx(0.0).margin(1e-9));  // open path's end
+}
+
+TEST_CASE("feedforward: the steering a bend needs, more with understeer and speed", "[stanley]")
+{
+  auto circle = closed_circle(5.0, 200);
+  stanley::drop_duplicate_points(circle.poses);   // as the node does: the start point is repeated at the end
+  auto p = params();
+  p.k_ff = 1.0;
+  const auto s = state(5.0, 0.0, M_PI / 2, 3.0);   // on the circle, facing along it
+  const auto plain = run(circle, s, p);
+  REQUIRE(plain.ff_term == Approx(p.wheelbase / 5.0).epsilon(0.05));
+  p.understeer = 0.05;
+  const auto us = run(circle, s, p);
+  REQUIRE(us.ff_term == Approx((p.wheelbase + 0.05 * 9.0) / 5.0).epsilon(0.05));
+  REQUIRE(us.steering > plain.steering);
+}
+
+TEST_CASE("yaw damping opposes yaw beyond what the path asks for", "[stanley]")
+{
+  auto p = params();
+  p.k_yaw = 0.1;
+  auto s = state(1.0, 0.0, 0.0, 5.0);
+  s.yaw_rate = 1.0;                            // turning left on a straight
+  const auto r = run(straight_path(0.0, 0.2, 50, 5.0), s, p);
+  REQUIRE(r.yaw_term == Approx(-0.1));
+  REQUIRE(r.steering == Approx(-0.1));          // steers right against it
+  s.yaw_rate = std::numeric_limits<double>::quiet_NaN();   // no measurement: no damping
+  REQUIRE(run(straight_path(0.0, 0.2, 50, 5.0), s, p).yaw_term == 0.0);
+}
+
+TEST_CASE("speed schedule: full gains when slow, 1/v above gain_speed, never below gain_min", "[stanley]")
+{
+  auto p = params();
+  p.speed_limit = 20.0;
+  p.gain_speed = 4.0;
+  p.gain_min = 0.35;
+  const auto path = straight_path(0.0, 0.2, 50, 10.0);
+  const auto plain = run(path, state(1.0, 0.0, 0.1, 3.0));   // pointing 0.1 rad off the line
+  const auto slow = run(path, state(1.0, 0.0, 0.1, 3.0), p);
+  REQUIRE(slow.gain_factor == Approx(1.0));
+  REQUIRE(slow.heading_term == Approx(plain.heading_term));
+  const auto fast = run(path, state(1.0, 0.0, 0.1, 8.0), p);
+  REQUIRE(fast.gain_factor == Approx(0.5));
+  REQUIRE(fast.heading_term == Approx(0.5 * plain.heading_term));
+  REQUIRE(run(path, state(1.0, 0.0, 0.1, 20.0), p).gain_factor == Approx(0.35));
+}
+
+TEST_CASE("grip cap: full lock when slow, limited at speed, off at 0", "[stanley]")
+{
+  auto p = params();
+  p.speed_limit = 20.0;
+  p.max_steering_angle = 0.35;
+  p.understeer = 0.05;
+  p.max_lat_accel = 4.5;
+  const auto path = straight_path(0.0, 0.2, 50, 10.0);
+  // 1 m left of the line, pointing 0.6 rad further away, at 7.4 m/s: plain Stanley wants full lock
+  const auto off = run(path, state(1.0, 1.0, 0.6, 7.4), [&] { auto q = p; q.max_lat_accel = 0.0; return q; }());
+  REQUIRE(std::abs(off.steering) == Approx(0.35));
+  const auto capped = run(path, state(1.0, 1.0, 0.6, 7.4), p);
+  const double cap = 4.5 * (p.wheelbase / (7.4 * 7.4) + 0.05);
+  REQUIRE(capped.steer_cap == Approx(cap));
+  REQUIRE(std::abs(capped.steering) == Approx(cap));
+  REQUIRE(capped.steering * off.steering > 0.0);       // same direction
+  // slow: the cap is above full lock, so it changes nothing
+  const auto slow = run(path, state(1.0, 1.0, 0.6, 2.0), p);
+  REQUIRE(slow.steer_cap == Approx(0.35));
 }

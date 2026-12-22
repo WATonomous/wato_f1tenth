@@ -8,6 +8,9 @@
     ackermann_control_topic: "/hal/drive/autonomy"
     odom_topic:              "/hal/localization/odom"  # pose
     speed_topic:             "/hal/odom"               # speed
+    local_path_topic:        "/local_planner/path"     # followed while active and fresh (LOCAL_PLANNER set)
+    local_active_topic:      "/local_planner/active"
+    local_path_timeout_s:    0.5                       # s: older local path -> back to the global path
 
     # ---- frames ----
     global_frame_id: "map"        # markers + path live here
@@ -33,6 +36,16 @@
     #        twitchy at crawl / just after arming -> raise (->1.0).
     #        leave at 0.5 unless you see that specific symptom.
     k_soft: 0.5
+
+    # feedforward and yaw damping: off in sim (no EKF there, and the sim car's understeer is not measured)
+    k_ff: 0.0
+    understeer_rad_per_mps2: 0.0
+    ff_lookahead_s: 0.0
+    k_yaw: 0.0
+    yaw_rate_topic: ""
+    gain_schedule_speed_mps: 0.0   # off: constant k_h and k_e
+    gain_schedule_min: 0.35
+    max_lateral_accel_mps2: 0.0    # off: the sim car's grip and understeer are not measured
 
     # ---- closest-point search ----
     # window : waypoints searched forward each tick. Bigger for denser paths /

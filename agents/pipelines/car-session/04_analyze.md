@@ -15,8 +15,8 @@ Do NOT load: other bags, or earlier runs' analyses unless the human points at on
 ## Process
 
 1. Analyse on the car with its host Python, piping the script over SSH so nothing is left on the
-   car: `ssh <host> 'cd <checkout> && python3 - bags/<name>' < script.py`. Check first that the
-   car's Python has `mcap` and `mcap_ros2`. Leave the bag on the car unless the human asks for it.
+   car: `ssh <host> 'cd <checkout> && python3 - bags/<name>' < script.py`. The car's host Python
+   has no `mcap`: `agents/scripts/bags/` reads bags with plain Python + numpy. Leave the bag on the car unless the human asks for it.
 2. Answer with numbers and times from the bag (speed, steering, cross-track error, topic rates,
    gaps), not with guesses.
 3. Propose at most one change: the file, the key, old -> new, and why. Name the `values/` copy that
